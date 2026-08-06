@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "612191053244",
+    "project_id": "usersqrcontrol",
+    "storage_bucket": "usersqrcontrol.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:612191053244:android:9f952f7e69073a6b6ef7b9",
+        "android_client_info": {
+          "package_name": "jsapps.qr.lector"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSy8cgoHyG8VUFgjxj6__pkEh5CF2jVnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

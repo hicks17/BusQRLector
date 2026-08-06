@@ -1,0 +1,44 @@
+package jsapps.qr.lector.data.remote
+
+import jsapps.qr.lector.data.model.ActionServiceDataDto
+import jsapps.qr.lector.data.model.ApiResponse
+import jsapps.qr.lector.data.model.ServiceDetailDto
+import jsapps.qr.lector.data.model.ServicesDto
+import retrofit2.Response
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface ApiService {
+
+    @GET("api/services/driver/{id}")
+    suspend fun getServicesByDriver(@Path("id") driverId: Int): Response<ApiResponse<List<ServicesDto>>>
+
+    @GET("api/services/{id}")
+    suspend fun getService(@Path("id") serviceId: Int): Response<ApiResponse<ServiceDetailDto>>
+
+    @PATCH("api/services/{id}/start")
+    suspend fun startService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PATCH("api/services/{id}/confirm")
+    suspend fun confirmService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PATCH("api/services/{id}/open")
+    suspend fun openService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PATCH("api/services/{id}/finish")
+    suspend fun finishService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PATCH("api/services/{id}/close")
+    suspend fun closeService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PUT("api/services/{id}/passenger")
+    suspend fun addPassenger(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+    @PATCH("api/services/{id}/passenger")
+    suspend fun removePassenger(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+
+
+
+}
