@@ -2,8 +2,8 @@ package jsapps.qr.lector.data.repository
 
 import jsapps.qr.lector.core.Resource
 import jsapps.qr.lector.data.mapper.toDomain
-import jsapps.qr.lector.data.model.ServicesDto
-import jsapps.qr.lector.data.remote.ApiService
+
+import jsapps.qr.lector.data.remote.ServicesApi
 import jsapps.qr.lector.data.remote.safeApiCall
 import jsapps.qr.lector.domain.model.ActionServiceResponse
 import jsapps.qr.lector.domain.model.Service
@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 class ServicesRepositoryImpl @Inject constructor(
-    private val apiService: ApiService
+    private val servicesApi: ServicesApi
 ) : ServicesRepository {
 
     val mockPolyline = listOf(
@@ -101,7 +101,7 @@ class ServicesRepositoryImpl @Inject constructor(
         emit(Resource.Loading)
         emit(
             safeApiCall(
-                apiCall = { apiService.startService(serviceId) },
+                apiCall = { servicesApi.startService(serviceId) },
                 mapper = { it.toDomain() }
             )
         )

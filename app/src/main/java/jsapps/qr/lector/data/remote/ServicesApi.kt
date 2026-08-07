@@ -10,7 +10,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
-interface ApiService {
+interface ServicesApi {
 
     @GET("api/services/driver/{id}")
     suspend fun getServicesByDriver(@Path("id") driverId: Int): Response<ApiResponse<List<ServicesDto>>>
