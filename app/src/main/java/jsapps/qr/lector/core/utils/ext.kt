@@ -4,11 +4,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
 import com.google.firebase.Timestamp
-import jsapps.qr.lector.data.model.ServiceDetailDto
-import jsapps.qr.lector.data.model.ServicesDto
-import jsapps.qr.lector.domain.mapper.toDomain
-import jsapps.qr.lector.domain.model.Service
-import jsapps.qr.lector.presentation.screens.services.ServiceCardModel
 import java.text.SimpleDateFormat
 import java.util.Locale
 

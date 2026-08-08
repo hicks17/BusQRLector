@@ -22,7 +22,7 @@ class FirebaseRepositoryImpl @Inject constructor(
             Resource.Error("Usuario no encontrado")
         }
     } catch (e: Exception) {
-        Resource.Error(e.message ?: "Error de conexión", e)
+        Resource.Error(e.message ?: "Error de conexión", 200)
     }
 
     override suspend fun insertScanRecord(record: Registers): Resource<Unit> = try {
