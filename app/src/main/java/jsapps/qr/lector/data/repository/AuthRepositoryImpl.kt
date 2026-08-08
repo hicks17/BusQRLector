@@ -1,0 +1,50 @@
+package jsapps.qr.lector.data.repository
+
+import jsapps.qr.lector.core.Resource
+import jsapps.qr.lector.data.mapper.toDomain
+import jsapps.qr.lector.data.model.LoginRequestDto
+import jsapps.qr.lector.data.model.SendOtpRequestDto
+import jsapps.qr.lector.data.model.ValidOtpRequestDto
+import jsapps.qr.lector.data.remote.AuthService
+import jsapps.qr.lector.data.remote.safeApiCall
+import jsapps.qr.lector.domain.model.AuthSession
+import jsapps.qr.lector.domain.model.OtpRequest
+import jsapps.qr.lector.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import javax.inject.Inject
+
+class AuthRepositoryImpl @Inject constructor(
+    private val authService: AuthService
+) : AuthRepository {
+
+    override fun login(username: String, password: String): Flow<Resource<AuthSession>> = flow {
+        emit(Resource.Loading)
+        emit(
+            safeApiCall(
+                apiCall = { authService.login(LoginRequestDto(username, password)) },
+                mapper = { it.toDomain() }
+            )
+        )
+    }
+
+    override fun sendOtp(phone: String): Flow<Resource<OtpRequest>> = flow {
+        emit(Resource.Loading)
+        emit(
+            safeApiCall(
+                apiCall = { authService.sendOtp(SendOtpRequestDto(phone)) },
+                mapper = { it.toDomain() }
+            )
+        )
+    }
+
+    override fun validOtp(requestId: String, code: String): Flow<Resource<AuthSession>> = flow {
+        emit(Resource.Loading)
+        emit(
+            safeApiCall(
+                apiCall = { authService.validOtp(ValidOtpRequestDto(requestId, code)) },
+                mapper = { it.toDomain() }
+            )
+        )
+    }
+}
