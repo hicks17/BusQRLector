@@ -7,6 +7,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import jsapps.qr.lector.data.remote.AuthService
 import jsapps.qr.lector.data.remote.ServicesApi
+import jsapps.qr.lector.data.repository.AuthRepositoryImpl
+import jsapps.qr.lector.data.repository.ServicesRepositoryImpl
+import jsapps.qr.lector.domain.repository.AuthRepository
+import jsapps.qr.lector.domain.repository.ServicesRepository
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -62,5 +66,18 @@ object RetrofitModule {
     @Singleton
     fun provideAuthService(retrofit: Retrofit): AuthService {
         return retrofit.create(AuthService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthRepository(authService: AuthService): AuthRepository {
+        return AuthRepositoryImpl(authService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideServicesRepository(servicesApi: ServicesApi): ServicesRepository  {
+        return ServicesRepositoryImpl(servicesApi)
+
     }
 }

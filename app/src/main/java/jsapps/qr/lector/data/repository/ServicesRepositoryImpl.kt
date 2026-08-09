@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.maplibre.android.geometry.LatLng
 import java.time.Instant
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 class ServicesRepositoryImpl @Inject constructor(
@@ -114,8 +112,6 @@ class ServicesRepositoryImpl @Inject constructor(
         emit(Resource.Loading)
 
         delay(2000) // Simulando carga
-        // en tu mock del repository
-        val mockTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val status = when (action) {
             ServiceAction.CONFIRM -> "Servicio confirmado"
             ServiceAction.OPEN -> "Servicio abierto, en traslado al inicio de la ruta"
@@ -123,7 +119,7 @@ class ServicesRepositoryImpl @Inject constructor(
             ServiceAction.END -> "Servicio finalizado"
             ServiceAction.FINISH -> "Servicio finalizado"
         }
-        emit(Resource.Success(ActionServiceResponse(serviceId = serviceId, dateTime = Instant.parse(mockTime), status = status)))
+        emit(Resource.Success(ActionServiceResponse(serviceId = serviceId, dateTime = Instant.now(), status = status)))
       /*  emit(
             safeApiCall(
                 apiCall = {

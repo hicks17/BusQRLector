@@ -29,6 +29,7 @@ import jsapps.qr.lector.presentation.screens.scanner.ScannerCameraScreen
 import jsapps.qr.lector.presentation.screens.SignInScreen
 import jsapps.qr.lector.presentation.theme.BusQRLectorTheme
 import jsapps.qr.lector.presentation.screens.login.LogInScreen
+import jsapps.qr.lector.presentation.screens.login.LogInScreenVM
 import jsapps.qr.lector.presentation.screens.serviceDetail.ServiceDetail
 import jsapps.qr.lector.presentation.screens.scanner.ScanViewModel
 import jsapps.qr.lector.presentation.screens.serviceDetail.ServiceDetailVM
@@ -95,7 +96,9 @@ class MainActivity : ComponentActivity() {
                             when (key) {
                                 is LogInScreen -> NavEntry(key) {
                                     // Pasamos callbacks para manejar la navegación desde la pantalla
+                                    val viewModel = hiltViewModel<LogInScreenVM>()
                                     LogInScreen(
+                                        viewModel = viewModel,
                                         onLoginSuccess = {
                                             backStack.clear()
                                             backStack.add(MainTabScreen)
@@ -103,9 +106,6 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         backStack.add(SignInScreen)
                                     }
-                                    // Nota: Para que los botones funcionen, LogInScreen debería recibir 
-                                    // parámetros como: onLoginSuccess = { backStack.clear(); backStack.add(MainTabScreen) }
-                                    // y: onCreatePassword = { backStack.add(SignInScreen) }
                                 }
 
                                 is SignInScreen -> NavEntry(key) {
