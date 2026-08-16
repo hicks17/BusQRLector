@@ -29,6 +29,8 @@ class ServicesRepositoryImpl @Inject constructor(
         LatLng(20.7148, -103.3760),
         LatLng(20.7125, -103.3742)  // cerca de Plaza Patria
     )
+
+    private var mockPassengersCount = 0
     override fun getServicesByDriver(driverId: Int): Flow<Resource<List<ServiceCardModel>>> = flow {
         emit(Resource.Loading)
         delay(2000) // Simulando carga
@@ -135,5 +137,62 @@ class ServicesRepositoryImpl @Inject constructor(
                 mapper = { it.toDomain() }
             )
         )*/
+    }
+
+    override fun addPassengerWithQr(
+        serviceId: Int,
+        passengerId: Int,
+        lat: Double,
+        lng: Double
+    ): Flow<Resource<Int>> = flow {
+        emit(Resource.Loading)
+        delay(1500) // Simulando carga
+        mockPassengersCount++
+        emit(Resource.Success(mockPassengersCount))
+
+        /* 👇 cuando exista el backend, descomenta esto y borra el bloque de arriba:
+        emit(
+            safeApiCall(
+                apiCall = { servicesApi.addPassengerWithQr(serviceId, AddPassengerQrRequestDto(passengerId, lat, lng)) },
+                mapper = { it.toDomain() }
+            )
+        )
+        */
+    }
+
+    override fun addPassengerWithoutQr(
+        serviceId: Int,
+        lat: Double,
+        lng: Double
+    ): Flow<Resource<Int>> = flow {
+        emit(Resource.Loading)
+        delay(1500) // Simulando carga
+        mockPassengersCount++
+        emit(Resource.Success(mockPassengersCount))
+
+        /* 👇 cuando exista el backend, descomenta esto y borra el bloque de arriba:
+        emit(
+            safeApiCall(
+                apiCall = { servicesApi.addPassengerWithoutQr(serviceId, AddPassengerRequestDto(lat, lng)) },
+                mapper = { it.toDomain() }
+            )
+        )
+        */
+    }
+
+    override fun removePassenger(serviceId: Int): Flow<Resource<Int>> = flow {
+        emit(Resource.Loading)
+        delay(1500) // Simulando carga
+        if (mockPassengersCount > 0) mockPassengersCount--
+        emit(Resource.Success(mockPassengersCount))
+
+        /* 👇 cuando exista el backend, descomenta esto y borra el bloque de arriba:
+        emit(
+            safeApiCall(
+                apiCall = { servicesApi.removePassenger(serviceId) },
+                mapper = { it.toDomain() }
+            )
+        )
+        */
     }
 }

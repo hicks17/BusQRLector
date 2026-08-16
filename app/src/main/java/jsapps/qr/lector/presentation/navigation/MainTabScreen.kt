@@ -39,7 +39,7 @@ private enum class Tab(val title: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainTabScreen(goToDetailScreen: (Int) -> Unit) {
+fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
     var selectedTab by rememberSaveable { mutableStateOf(Tab.HOME) }
 
     val homeBackStack = rememberSaveable { mutableStateListOf<Any>(HomeScreen) }
@@ -66,10 +66,16 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            AppDrawerContent(onItemClick = { route ->
-                scope.launch { drawerState.close() }
-                currentBackStack.add(route)
-            })
+            AppDrawerContent(
+                onItemClick = { route ->
+                    scope.launch { drawerState.close() }
+                    currentBackStack.add(route)
+                },
+                onLoggedOut = {
+                    scope.launch { drawerState.close() }
+                    onLogout()
+                }
+            )
         }
     ) {
         Scaffold(
@@ -91,19 +97,46 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = selectedTab == Tab.HOME,
-                        onClick = { selectedTab = Tab.HOME },
+                        onClick = {
+                            if (selectedTab == Tab.HOME) {
+                                if (homeBackStack.size > 1) {
+                                    homeBackStack.clear()
+                                    homeBackStack.add(HomeScreen)
+                                }
+                            } else {
+                                selectedTab = Tab.HOME
+                            }
+                        },
                         icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
                         label = { Text("Inicio") }
                     )
                     NavigationBarItem(
                         selected = selectedTab == Tab.SERVICES,
-                        onClick = { selectedTab = Tab.SERVICES },
+                        onClick = {
+                            if (selectedTab == Tab.SERVICES) {
+                                if (servicesBackStack.size > 1) {
+                                    servicesBackStack.clear()
+                                    servicesBackStack.add(ServicesScreen)
+                                }
+                            } else {
+                                selectedTab = Tab.SERVICES
+                            }
+                        },
                         icon = { Icon(Icons.Default.DirectionsBus, contentDescription = "Servicios") },
                         label = { Text("Servicios") }
                     )
                     NavigationBarItem(
                         selected = selectedTab == Tab.REGISTERS,
-                        onClick = { selectedTab = Tab.REGISTERS },
+                        onClick = {
+                            if (selectedTab == Tab.REGISTERS) {
+                                if (registersBackStack.size > 1) {
+                                    registersBackStack.clear()
+                                    registersBackStack.add(RegistersScreen)
+                                }
+                            } else {
+                                selectedTab = Tab.REGISTERS
+                            }
+                        },
                         icon = { Icon(Icons.Default.History, contentDescription = "Registros") },
                         label = { Text("Registros") }
                     )

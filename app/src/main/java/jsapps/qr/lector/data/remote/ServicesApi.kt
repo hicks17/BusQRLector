@@ -1,10 +1,14 @@
 package jsapps.qr.lector.data.remote
 
 import jsapps.qr.lector.data.model.ActionServiceDataDto
+import jsapps.qr.lector.data.model.AddPassengerQrRequestDto
+import jsapps.qr.lector.data.model.AddPassengerRequestDto
 import jsapps.qr.lector.data.model.ApiResponse
+import jsapps.qr.lector.data.model.PassengerCountDto
 import jsapps.qr.lector.data.model.ServiceDetailDto
 import jsapps.qr.lector.data.model.ServicesDto
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.PUT
@@ -33,12 +37,19 @@ interface ServicesApi {
     @PATCH("api/services/{id}/close")
     suspend fun closeService(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
 
-    @PUT("api/services/{id}/passenger")
-    suspend fun addPassenger(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+    @PUT("api/services/{id}/passenger/qr")
+    suspend fun addPassengerWithQr(
+        @Path("id") serviceId: Int,
+        @Body request: AddPassengerQrRequestDto
+    ): Response<ApiResponse<PassengerCountDto>>
 
-    @PATCH("api/services/{id}/passenger")
-    suspend fun removePassenger(@Path("id") serviceId: Int): Response<ApiResponse<ActionServiceDataDto>>
+    @PUT("api/services/{id}/passenger/manual")
+    suspend fun addPassengerWithoutQr(
+        @Path("id") serviceId: Int,
+        @Body request: AddPassengerRequestDto
+    ): Response<ApiResponse<PassengerCountDto>>
 
-
+    @PATCH("api/services/{id}/passenger/descend")
+    suspend fun removePassenger(@Path("id") serviceId: Int): Response<ApiResponse<PassengerCountDto>>
 
 }

@@ -74,7 +74,12 @@ import jsapps.qr.lector.presentation.screens.scanner.ScanViewModel
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ScannerCameraScreen(viewModel: ScanViewModel, serviceId: Int, onBack: () -> Unit) {
+fun ScannerCameraScreen(
+    viewModel: ScanViewModel,
+    serviceId: Int,
+    onPassengerRegistered: (Int) -> Unit = {},
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     val uiState by viewModel.state.collectAsState()
 
@@ -128,7 +133,7 @@ fun ScannerCameraScreen(viewModel: ScanViewModel, serviceId: Int, onBack: () -> 
             // Solo le pasamos datos al ViewModel si el estado es 'BuscandoQr'
             onBarcodeDetected = { codigo ->
                 if (uiState is ScannerState.SearchingQR) {
-                    viewModel.processQrCode(codigo, serviceId.toString())
+                    viewModel.processQrCode(codigo, serviceId, onPassengerRegistered)
                 }
             }
         )
@@ -193,7 +198,7 @@ fun ScannerCameraScreen(viewModel: ScanViewModel, serviceId: Int, onBack: () -> 
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Validando con el servidor...", color = Color.White)
+                    Text("Registrando pasajero...", color = Color.White)
                 }
             }
         }
@@ -243,22 +248,12 @@ fun ScannerCameraScreen(viewModel: ScanViewModel, serviceId: Int, onBack: () -> 
                             Spacer(modifier = Modifier.height(20.dp))
 
                             Text(
-                                text = if (resultado.isValid) resultado.message ?: "Válido" else "Error al registrar",
+                                text = resultado.message ?: if (resultado.isValid) "Válido" else "Error al registrar",
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
-
-                            if (!resultado.isValid) {
-                                Text(
-                                    text = "El pasajero no pertenece a este servicio.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(top = 8.dp)
-                                )
-                            }
                         }
                     }
                 }

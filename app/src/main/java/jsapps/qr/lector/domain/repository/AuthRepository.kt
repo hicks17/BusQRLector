@@ -13,4 +13,8 @@ interface AuthRepository {
 
     fun validOtp(requestId: String, code: String): Flow<Resource<AuthSession>>
 
+    // Valida el token actual contra el backend y devuelve una sesión con el jwt refrescado.
+    // No se usa todavía en ningún flujo de la app.
+    fun refreshToken(token: String): Flow<Resource<AuthSession>>
+
 }

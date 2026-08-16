@@ -18,4 +18,10 @@ interface ServicesRepository {
 
     fun changeStatus(serviceId: Int, action: ServiceAction): Flow<Resource<ActionServiceResponse>>
 
+    fun addPassengerWithQr(serviceId: Int, passengerId: Int, lat: Double, lng: Double): Flow<Resource<Int>>
+
+    fun addPassengerWithoutQr(serviceId: Int, lat: Double, lng: Double): Flow<Resource<Int>>
+
+    fun removePassenger(serviceId: Int): Flow<Resource<Int>>
+
 }

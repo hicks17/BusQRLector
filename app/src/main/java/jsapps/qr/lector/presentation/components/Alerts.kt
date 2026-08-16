@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +24,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 
 @Composable
 fun LoadingDialog(
@@ -94,22 +99,78 @@ fun SuccessDialog(
     title: String = "¡Listo!",
     message: String,
     onDismiss: () -> Unit,
-    confirmButtonText: String = "Aceptar"
+    confirmButtonText: String? = "Aceptar",
+    autoDismissMillis: Long? = null
 ) {
+    if (autoDismissMillis != null) {
+        LaunchedEffect(message) {
+            delay(autoDismissMillis)
+            onDismiss()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
+                modifier = Modifier.size(36.dp),
                 tint = Color(0xFF2E7D32) // puedes mapearlo a un color custom del theme
             )
         },
-        title = { Text(title) },
-        text = { Text(message) },
+        title = { Text(title, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+        text = { Text(message, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(confirmButtonText)
+            if (confirmButtonText != null) {
+                TextButton(onClick = onDismiss) {
+                    Text(confirmButtonText)
+                }
+            }
+        }
+    )
+}
+
+@Composable
+fun LogoutConfirmDialog(
+    isLoading: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        icon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Logout,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = { Text("Cerrar sesión") },
+        text = { Text("¿Estás seguro de que deseas cerrar sesión?") },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isLoading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onError,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Cerrar sesión")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) {
+                Text("Cancelar")
             }
         }
     )

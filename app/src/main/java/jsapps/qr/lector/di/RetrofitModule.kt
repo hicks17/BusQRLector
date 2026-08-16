@@ -6,10 +6,13 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import jsapps.qr.lector.data.remote.AuthService
+import jsapps.qr.lector.data.remote.GeneralApi
 import jsapps.qr.lector.data.remote.ServicesApi
 import jsapps.qr.lector.data.repository.AuthRepositoryImpl
+import jsapps.qr.lector.data.repository.GeneralRepositoryImpl
 import jsapps.qr.lector.data.repository.ServicesRepositoryImpl
 import jsapps.qr.lector.domain.repository.AuthRepository
+import jsapps.qr.lector.domain.repository.GeneralRepository
 import jsapps.qr.lector.domain.repository.ServicesRepository
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -79,5 +82,17 @@ object RetrofitModule {
     fun provideServicesRepository(servicesApi: ServicesApi): ServicesRepository  {
         return ServicesRepositoryImpl(servicesApi)
 
+    }
+
+    @Provides
+    @Singleton
+    fun provideGeneralApi(retrofit: Retrofit): GeneralApi {
+        return retrofit.create(GeneralApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGeneralRepository(generalApi: GeneralApi): GeneralRepository {
+        return GeneralRepositoryImpl(generalApi)
     }
 }

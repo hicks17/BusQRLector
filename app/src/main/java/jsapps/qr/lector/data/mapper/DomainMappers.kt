@@ -1,8 +1,10 @@
 package jsapps.qr.lector.data.mapper
 
+import jsapps.qr.lector.data.entities.UserDataEntity
 import jsapps.qr.lector.data.model.ActionServiceDataDto
 import jsapps.qr.lector.data.model.AuthSessionDto
 import jsapps.qr.lector.data.model.OtpRequestDto
+import jsapps.qr.lector.data.model.PassengerCountDto
 import jsapps.qr.lector.data.model.ServiceDetailDto
 import jsapps.qr.lector.data.model.ServicesDto
 import jsapps.qr.lector.domain.model.ActionServiceResponse
@@ -11,6 +13,7 @@ import jsapps.qr.lector.domain.model.LatLngDto
 import jsapps.qr.lector.domain.model.OtpRequest
 import jsapps.qr.lector.domain.model.Service
 import jsapps.qr.lector.domain.model.ServiceDto
+import jsapps.qr.lector.domain.model.UserData
 import jsapps.qr.lector.presentation.screens.services.ServiceCardModel
 import org.maplibre.android.geometry.LatLng
 import java.time.Instant
@@ -65,7 +68,24 @@ fun AuthSessionDto.toDomain(): AuthSession {
     return AuthSession(
         token = token,
         userId = userId,
-        userName = userName
+        userName = userName,
+        driverId = driverId,
+        unitId = unitId,
+        clientId = clientId,
+        clientName = clientName
+    )
+}
+
+fun UserDataEntity.toDomain(): UserData {
+    return UserData(
+        userId = userId,
+        driverId = driverId,
+        unitId = unitId,
+        name = name,
+        jwt = jwt,
+        darkMode = darkMode,
+        clientId = clientId,
+        clientName = clientName
     )
 }
 
@@ -75,6 +95,8 @@ fun OtpRequestDto.toDomain(): OtpRequest {
         expiresIn = expiresIn
     )
 }
+
+fun PassengerCountDto.toDomain(): Int = passengersCount
 
 fun ServiceDto.toDomain(): Service {
     return Service(

@@ -1,7 +1,5 @@
-package jsapps.qr.lector.domain.usecases
+package jsapps.qr.lector.domain.usecases.auth
 
-import jsapps.qr.lector.core.Resource
-import jsapps.qr.lector.domain.model.AuthSession
 import jsapps.qr.lector.domain.repository.AuthRepository
 import javax.inject.Inject
 

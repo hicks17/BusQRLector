@@ -5,7 +5,7 @@ import jsapps.qr.lector.domain.model.Service
 data class ServiceDetailScreenState (
     val service: Service? = null,
     val isLoading: Boolean = false,
-    val isActionLoading: Boolean = false,
+    val actionLoadingMessage: String? = null,
     val isScanning: Boolean = false,
     val error: String? = null
 )

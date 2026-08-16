@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAddAlt1
+import androidx.compose.material.icons.filled.PersonRemoveAlt1
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,14 +88,16 @@ fun ServiceDetail(serviceId: Int, serviceDetailVM: ServiceDetailVM) {
                 SuccessDialog(
                     title = "Operación exitosa",
                     message = event.message,
-                    onDismiss = { activeEvent = null }
+                    onDismiss = { activeEvent = null },
+                    confirmButtonText = null,
+                    autoDismissMillis = 1500
                 )
             }
         }
     }
 
-    if (screenState.isActionLoading) {
-        ActionLoadingDialog()
+    if (screenState.actionLoadingMessage != null) {
+        ActionLoadingDialog(text = screenState.actionLoadingMessage!!)
     }
     // 3. UI Dinámica según el estado
     Box(
@@ -112,9 +115,14 @@ fun ServiceDetail(serviceId: Int, serviceDetailVM: ServiceDetailVM) {
             screenState.service != null -> {
                 // Smart Cast: a partir de aquí 'service' no es nulo
 
-                ServiceContent(service = screenState.service!!,routePoints, onAddPassenger = {serviceDetailVM.addPassenger()}, openScanner = { isScanning = true}){
-                    serviceDetailVM.changeStatus()
-                }
+                ServiceContent(
+                    service = screenState.service!!,
+                    routePoints = routePoints,
+                    openScanner = { isScanning = true },
+                    onAddPassenger = { serviceDetailVM.addPassengerWithoutQr() },
+                    onRemovePassenger = { serviceDetailVM.removePassenger() },
+                    onChangeStatus = { serviceDetailVM.changeStatus() }
+                )
                 if (isScanning) {
 
                     val scanViewModel = hiltViewModel<ScanViewModel>()
@@ -122,6 +130,7 @@ fun ServiceDetail(serviceId: Int, serviceDetailVM: ServiceDetailVM) {
                     ScannerCameraScreen(
                         viewModel = scanViewModel,
                         serviceId = serviceId,
+                        onPassengerRegistered = { newCount -> serviceDetailVM.updatePassengersCount(newCount) },
                         onBack = { isScanning = false } // Solo cierra la cámara, no la pantalla
                     )
                 }
@@ -133,7 +142,14 @@ fun ServiceDetail(serviceId: Int, serviceDetailVM: ServiceDetailVM) {
 }
 
 @Composable
-private fun ServiceContent(service: Service, routePoints: List<LatLng>, openScanner: () -> Unit, onAddPassenger: () -> Unit, onChangeStatus: () -> Unit) {
+private fun ServiceContent(
+    service: Service,
+    routePoints: List<LatLng>,
+    openScanner: () -> Unit,
+    onAddPassenger: () -> Unit,
+    onRemovePassenger: () -> Unit,
+    onChangeStatus: () -> Unit
+) {
 
 
     val (buttonText, showScanButton, statusLabel) = remember(service) {
@@ -229,6 +245,26 @@ private fun ServiceContent(service: Service, routePoints: List<LatLng>, openScan
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Registro sin QR")
+                    }
+                }
+
+                AnimatedVisibility(visible = service.passengersCount > 1) {
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = onRemovePassenger,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PersonRemoveAlt1,
+                                contentDescription = "Descenso"
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Registrar descenso")
+                        }
                     }
                 }
             }

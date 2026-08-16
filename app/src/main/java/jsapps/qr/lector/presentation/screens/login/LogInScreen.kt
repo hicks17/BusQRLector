@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
@@ -54,6 +53,7 @@ fun LogInScreen(
     LaunchedEffect(screenState.isLoggedIn) {
         if (screenState.isLoggedIn) {
             onLoginSuccess()
+            viewModel.consumeLoginSuccess()
         }
     }
 
@@ -81,13 +81,14 @@ fun LogInScreen(
             value = screenState.username,
             onValueChange = viewModel::onUsernameChange,
             enabled = !screenState.isLoading,
-            label = { Text("Clave de usuario") },
+            label = { Text("Celular") },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.AccountCircle,
-                    contentDescription = "Usuario"
+                    imageVector = Icons.Default.Phone,
+                    contentDescription = "Celular"
                 )
             },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true
         )
 

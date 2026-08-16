@@ -1,18 +1,18 @@
 package jsapps.qr.lector.presentation.screens.serviceDetail
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jsapps.qr.lector.core.Resource
-import jsapps.qr.lector.domain.model.Service
+import jsapps.qr.lector.core.helpers.LocationHelper
+import jsapps.qr.lector.domain.usecases.AddPassengerWithoutQrUseCase
 import jsapps.qr.lector.domain.usecases.ChangeServiceStatusUseCase
 import jsapps.qr.lector.domain.usecases.GetServiceDetailUseCase
+import jsapps.qr.lector.domain.usecases.RemovePassengerUseCase
 import jsapps.qr.lector.domain.usecases.ServiceAction
 import jsapps.qr.lector.presentation.screens.serviceDetail.ServiceDetailScreenState
 import jsapps.qr.lector.presentation.screens.services.ServicesUiEvent
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,14 +23,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 @HiltViewModel
 class ServiceDetailVM @Inject constructor(
     private val getServiceDetailUseCase: GetServiceDetailUseCase,
-    private val changeServiceStatusUseCase: ChangeServiceStatusUseCase
+    private val changeServiceStatusUseCase: ChangeServiceStatusUseCase,
+    private val addPassengerWithoutQrUseCase: AddPassengerWithoutQrUseCase,
+    private val removePassengerUseCase: RemovePassengerUseCase,
+    private val locationHelper: LocationHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ServiceDetailScreenState())
@@ -69,12 +70,65 @@ class ServiceDetailVM @Inject constructor(
         }
     }
 
-    fun addPassenger () {
+    fun updatePassengersCount(count: Int) {
+        _uiState.update { it.copy(service = it.service?.copy(passengersCount = count)) }
+    }
+
+    fun addPassengerWithoutQr() {
+        val serviceId = _uiState.value.service?.id ?: return
+
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    service = it.service?.copy(passengersCount = it.service.passengersCount + 1)
-                )
+            _uiState.update { it.copy(actionLoadingMessage = "Registrando pasajero sin QR") }
+            val location = locationHelper.getCurrentLocation()
+
+            addPassengerWithoutQrUseCase(
+                serviceId = serviceId,
+                lat = location?.latitude ?: 0.0,
+                lng = location?.longitude ?: 0.0
+            ).collect { resource ->
+                when (resource) {
+                    is Resource.Loading -> Unit
+                    is Resource.Success -> {
+                        _uiState.update { state ->
+                            state.copy(
+                                service = state.service?.copy(passengersCount = resource.data),
+                                actionLoadingMessage = null
+                            )
+                        }
+                        _events.send(ServicesUiEvent.ShowSuccess("Pasajero registrado correctamente"))
+                    }
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(actionLoadingMessage = null) }
+                        _events.send(ServicesUiEvent.ShowError(resource.message))
+                    }
+                }
+            }
+        }
+    }
+
+    fun removePassenger() {
+        val serviceId = _uiState.value.service?.id ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(actionLoadingMessage = "Registrando descenso") }
+
+            removePassengerUseCase(serviceId).collect { resource ->
+                when (resource) {
+                    is Resource.Loading -> Unit
+                    is Resource.Success -> {
+                        _uiState.update { state ->
+                            state.copy(
+                                service = state.service?.copy(passengersCount = resource.data),
+                                actionLoadingMessage = null
+                            )
+                        }
+                        _events.send(ServicesUiEvent.ShowSuccess("Descenso registrado correctamente"))
+                    }
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(actionLoadingMessage = null) }
+                        _events.send(ServicesUiEvent.ShowError(resource.message))
+                    }
+                }
             }
         }
     }
@@ -82,17 +136,17 @@ class ServiceDetailVM @Inject constructor(
     fun changeStatus() {
         val currentService = _uiState.value.service ?: return
 
-        val (action, successMessage) = when {
+        val (action, loadingMessage, successMessage) = when {
             currentService.appConfirmTime == null ->
-                ServiceAction.CONFIRM to "Servicio confirmado correctamente"
+                Triple(ServiceAction.CONFIRM, "Confirmando servicio", "Servicio confirmado correctamente")
             currentService.appOpenTime == null ->
-                ServiceAction.OPEN to "Viaje abierto con éxito"
+                Triple(ServiceAction.OPEN, "Abriendo viaje", "Viaje abierto con éxito")
             currentService.appStartTime == null ->
-                ServiceAction.START to "Ruta iniciada"
+                Triple(ServiceAction.START, "Iniciando ruta", "Ruta iniciada")
             currentService.appEndTime == null ->
-                ServiceAction.END to "Ruta finalizada"
+                Triple(ServiceAction.END, "Finalizando ruta", "Ruta finalizada")
             currentService.appFinishTime == null ->
-                ServiceAction.FINISH to "Servicio completado"
+                Triple(ServiceAction.FINISH, "Finalizando servicio", "Servicio completado")
             else -> return
         }
         val updateField = when(action) {
@@ -110,7 +164,7 @@ class ServiceDetailVM @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isActionLoading = true) }
+            _uiState.update { it.copy(actionLoadingMessage = loadingMessage) }
 
             changeServiceStatusUseCase(currentService.id, action).collect { resource ->
                 when (resource) {
@@ -122,13 +176,13 @@ class ServiceDetailVM @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 service = updateField(time.toString(), status),
-                                isActionLoading = false
+                                actionLoadingMessage = null
                             )
                         }
                         _events.send(ServicesUiEvent.ShowSuccess(successMessage))
                     }
                     is Resource.Error -> {
-                        _uiState.update { it.copy(isActionLoading = false) }
+                        _uiState.update { it.copy(actionLoadingMessage = null) }
                         // enviar evento de error (Channel, como vimos antes)
                         _events.send(ServicesUiEvent.ShowError(resource.message))
                     }

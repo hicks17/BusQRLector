@@ -33,9 +33,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Dentro de defaultConfig
         val rawUrl = localProperties.getProperty("apiUrl") ?: "https://default.url/"
+        val rawStoreUrl = localProperties.getProperty("storeUrl") ?: "https://play.google.com/store/apps/details?id=jsapps.qr.lector"
+        val rawAppVersion = localProperties.getProperty("appVersion") ?: "1.0"
 
 // Usamos comillas escapadas para que en Java se escriba como un String
         buildConfigField("String", "BASE_URL", "\"$rawUrl\"")
+        buildConfigField("String", "STORE_URL", "\"$rawStoreUrl\"")
+        buildConfigField("String", "APP_VERSION", "\"$rawAppVersion\"")
 
     }
 

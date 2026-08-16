@@ -4,9 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jsapps.qr.lector.core.Resource
-import jsapps.qr.lector.domain.usecases.LoginUseCase
-import jsapps.qr.lector.domain.usecases.SendOtpUseCase
-import jsapps.qr.lector.domain.usecases.ValidOtpUseCase
+import jsapps.qr.lector.domain.usecases.auth.LoginUseCase
+import jsapps.qr.lector.domain.usecases.auth.SendOtpUseCase
+import jsapps.qr.lector.domain.usecases.auth.ValidOtpUseCase
+import jsapps.qr.lector.domain.usecases.session.SaveUserSessionUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -18,17 +19,19 @@ import javax.inject.Inject
 class LogInScreenVM @Inject constructor(
     private val loginUseCase: LoginUseCase,
     private val sendOtpUseCase: SendOtpUseCase,
-    private val validOtpUseCase: ValidOtpUseCase
+    private val validOtpUseCase: ValidOtpUseCase,
+    private val saveUserSessionUseCase: SaveUserSessionUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LogInScreenState())
     val uiState = _uiState.asStateFlow()
 
     fun onUsernameChange(username: String) {
+        val digitsOnly = username.filter { it.isDigit() }.take(10)
         _uiState.update { state ->
             state.copy(
-                username = username,
-                enableLogIn = username.isNotBlank() && state.password.isNotBlank()
+                username = digitsOnly,
+                enableLogIn = digitsOnly.length == 10 && state.password.isNotBlank()
             )
         }
     }
@@ -37,7 +40,7 @@ class LogInScreenVM @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 password = password,
-                enableLogIn = state.username.isNotBlank() && password.isNotBlank()
+                enableLogIn = state.username.length == 10 && password.isNotBlank()
             )
         }
     }
@@ -49,13 +52,21 @@ class LogInScreenVM @Inject constructor(
     fun onLogIn() {
         loginUseCase(_uiState.value.username, _uiState.value.password)
             .onEach { resource ->
+                if (resource is Resource.Success) {
+                    // Persistimos la sesión (mockeada) para no volver a pedir login
+                    // cada vez que se abra la app: la próxima vez basta con el jwt guardado.
+                    saveUserSessionUseCase(resource.data)
+                }
                 _uiState.update { state ->
                     when (resource) {
                         is Resource.Loading -> state.copy(isLoading = true, error = null)
                         is Resource.Success -> state.copy(
                             isLoading = false,
                             success = resource.data,
-                            isLoggedIn = true
+                            isLoggedIn = true,
+                            password = "",
+                            phone = "",
+                            username = ""
                         )
                         is Resource.Error -> state.copy(isLoading = false, error = resource.message)
                     }
@@ -159,5 +170,12 @@ class LogInScreenVM @Inject constructor(
 
     fun consumeInfoMessage() {
         _uiState.update { it.copy(infoMessage = null) }
+    }
+
+    // El ViewModel vive mientras dure la Activity (no se recrea al volver a LogInScreen
+    // tras un logout), así que hay que apagar isLoggedIn una vez consumido; si no,
+    // al volver a esta pantalla el LaunchedEffect de éxito se dispararía de nuevo.
+    fun consumeLoginSuccess() {
+        _uiState.update { it.copy(isLoggedIn = false) }
     }
 }

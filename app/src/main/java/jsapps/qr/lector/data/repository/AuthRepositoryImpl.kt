@@ -27,7 +27,11 @@ class AuthRepositoryImpl @Inject constructor(
                 AuthSession(
                     token = "mock-token-123",
                     userId = 1,
-                    userName = username
+                    userName = username,
+                    driverId = 1,
+                    unitId = 1,
+                    clientId = 1,
+                    clientName = "Cliente Demo"
                 )
             )
         )
@@ -72,7 +76,11 @@ class AuthRepositoryImpl @Inject constructor(
                 AuthSession(
                     token = "mock-token-123",
                     userId = 1,
-                    userName = "mock-user"
+                    userName = "mock-user",
+                    driverId = 1,
+                    unitId = 1,
+                    clientId = 1,
+                    clientName = "Cliente Demo"
                 )
             )
         )
@@ -81,6 +89,35 @@ class AuthRepositoryImpl @Inject constructor(
         emit(
             safeApiCall(
                 apiCall = { authService.validOtp(ValidOtpRequestDto(requestId, code)) },
+                mapper = { it.toDomain() }
+            )
+        )
+        */
+    }
+
+    // No se usa todavía en ningún flujo de la app: queda lista para cuando se
+    // implemente la validación/refresco automático del token al abrir la app.
+    override fun refreshToken(token: String): Flow<Resource<AuthSession>> = flow {
+        emit(Resource.Loading)
+        delay(1000) // Simulando carga
+        emit(
+            Resource.Success(
+                AuthSession(
+                    token = "mock-token-123",
+                    userId = 1,
+                    userName = "mock-user",
+                    driverId = 1,
+                    unitId = 1,
+                    clientId = 1,
+                    clientName = "Cliente Demo"
+                )
+            )
+        )
+
+        /* 👇 cuando exista el backend, descomenta esto y borra el bloque de arriba:
+        emit(
+            safeApiCall(
+                apiCall = { authService.refreshToken(RefreshTokenRequestDto(token)) },
                 mapper = { it.toDomain() }
             )
         )
