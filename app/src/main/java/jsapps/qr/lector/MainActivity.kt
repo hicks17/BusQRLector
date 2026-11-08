@@ -69,9 +69,9 @@ class MainActivity : ComponentActivity() {
                     if (backStack.isEmpty()) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                            contentAlignment = Alignment.Center
+                                .fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+
                         ) {
                             CircularProgressIndicator()
                         }

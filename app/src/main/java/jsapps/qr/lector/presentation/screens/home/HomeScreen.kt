@@ -1,6 +1,7 @@
 package jsapps.qr.lector.presentation.screens.home
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +44,17 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
 @Composable
 private fun HomeContent(state: HomeUiState) {
+    if (state.isLoading && state.userName == null) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -62,7 +75,7 @@ private fun HomeContent(state: HomeUiState) {
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "¡Bienvenido, ${state.userName}!",
+            text = "¡Bienvenido, ${state.userName ?: "usuario"}!",
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center
         )
@@ -93,7 +106,10 @@ private fun HomeContent(state: HomeUiState) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("Empresa", style = MaterialTheme.typography.labelMedium)
-                    Text(state.companyName, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = state.companyName ?: "Sin empresa asignada",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
         }

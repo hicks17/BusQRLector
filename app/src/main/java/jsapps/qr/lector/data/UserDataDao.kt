@@ -31,6 +31,26 @@ interface UserDataDao {
     @Query("UPDATE userData SET jwt = :jwt WHERE id = 1")
     suspend fun updateJwt(jwt: String)
 
+    // Perfil extendido del chofer (avatar, logo de la empresa, etc.) obtenido de
+    // drivers/{id}/data cuando no existe (o está incompleto) en local.
+    @Query(
+        """
+        UPDATE userData
+        SET driverId = :driverId, name = :name, unitId = :unitId, clientId = :clientId,
+            clientName = :clientName, avatarUrl = :avatarUrl, companyUrl = :companyUrl
+        WHERE id = 1
+        """
+    )
+    suspend fun saveDriverProfile(
+        driverId: Int,
+        name: String,
+        unitId: Int?,
+        clientId: Int?,
+        clientName: String?,
+        avatarUrl: String?,
+        companyUrl: String?
+    )
+
     @Query("UPDATE userData SET darkMode = :darkMode WHERE id = 1")
     suspend fun updateDarkMode(darkMode: Boolean)
 

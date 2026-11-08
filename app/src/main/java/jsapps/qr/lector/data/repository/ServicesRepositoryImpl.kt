@@ -7,6 +7,7 @@ import jsapps.qr.lector.data.remote.ServicesApi
 import jsapps.qr.lector.data.remote.safeApiCall
 import jsapps.qr.lector.domain.model.ActionServiceResponse
 import jsapps.qr.lector.domain.model.Service
+import jsapps.qr.lector.domain.model.Stop
 import jsapps.qr.lector.domain.repository.ServicesRepository
 import jsapps.qr.lector.domain.usecases.ServiceAction
 import jsapps.qr.lector.presentation.screens.services.ServiceCardModel
@@ -28,6 +29,12 @@ class ServicesRepositoryImpl @Inject constructor(
         LatLng(20.7170, -103.3781),
         LatLng(20.7148, -103.3760),
         LatLng(20.7125, -103.3742)  // cerca de Plaza Patria
+    )
+
+    val mockStops = listOf(
+        Stop(id = 1, name = "Av. Patria y Av. Acueducto", eta = "08:50", lat = 20.7236, lng = -103.3848),
+        Stop(id = 2, name = "Parada Ruiseñores", eta = "09:05", lat = 20.7195, lng = -103.3799),
+        Stop(id = 3, name = "Plaza Patria", eta = "09:20", lat = 20.7125, lng = -103.3742)
     )
 
     private var mockPassengersCount = 0
@@ -85,6 +92,7 @@ class ServicesRepositoryImpl @Inject constructor(
             isConfirmed = false,
             passengersCount = 0,
             serviceType = "Redondo",
+            stops = mockStops,
         )
         emit(Resource.Success(mockData))
 

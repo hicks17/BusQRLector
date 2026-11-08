@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 import jsapps.qr.lector.data.UserDataDao
 import jsapps.qr.lector.data.entities.UserDataEntity
 
-@Database(entities = [UserDataEntity::class ], version = 1, exportSchema = false)
+@Database(entities = [UserDataEntity::class ], version = 2, exportSchema = false)
 abstract class PreferencesDatabase : RoomDatabase() {
     abstract fun userDataDao(): UserDataDao
 

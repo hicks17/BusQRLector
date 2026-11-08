@@ -3,6 +3,7 @@ package jsapps.qr.lector.data.mapper
 import jsapps.qr.lector.data.entities.UserDataEntity
 import jsapps.qr.lector.data.model.ActionServiceDataDto
 import jsapps.qr.lector.data.model.AuthSessionDto
+import jsapps.qr.lector.data.model.DriverDataDto
 import jsapps.qr.lector.data.model.OtpRequestDto
 import jsapps.qr.lector.data.model.PassengerCountDto
 import jsapps.qr.lector.data.model.ServiceDetailDto
@@ -85,7 +86,21 @@ fun UserDataEntity.toDomain(): UserData {
         jwt = jwt,
         darkMode = darkMode,
         clientId = clientId,
-        clientName = clientName
+        clientName = clientName,
+        avatarUrl = avatarUrl,
+        companyUrl = companyUrl
+    )
+}
+
+fun DriverDataDto.toDomain(): UserData {
+    return UserData(
+        driverId = driverId,
+        name = name,
+        unitId = unitId,
+        clientId = clientId,
+        clientName = clientName,
+        avatarUrl = avatarUrl,
+        companyUrl = companyUrl
     )
 }
 

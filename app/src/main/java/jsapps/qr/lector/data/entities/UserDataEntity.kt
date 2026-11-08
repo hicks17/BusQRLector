@@ -19,5 +19,7 @@ data class UserDataEntity(
     val jwt: String? = null,
     val darkMode: Boolean = false,
     val clientId: Int? = null,
-    val clientName: String? = null
+    val clientName: String? = null,
+    val avatarUrl: String? = null,
+    val companyUrl: String? = null
 )

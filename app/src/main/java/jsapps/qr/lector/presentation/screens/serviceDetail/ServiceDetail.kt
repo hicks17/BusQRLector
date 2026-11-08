@@ -17,13 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.PersonRemoveAlt1
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -200,8 +206,13 @@ private fun ServiceContent(
 
         )
 
+        AnimatedVisibility(visible = service.appEndTime != null) {
+            ServiceSummaryCard(service = service)
+        }
+
         RouteMapView(
             routePoints = routePoints,
+            stops = service.stops,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
@@ -213,6 +224,7 @@ private fun ServiceContent(
         // Aquí podrías añadir un StatusBadge como el que hicimos antes
         //StatusBadge(status = service.status)
         Spacer(modifier = Modifier.height(4.dp))
+
         AnimatedVisibility(visible = showScanButton) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 PassengersBoardedCard(count = service.passengersCount)
@@ -246,32 +258,104 @@ private fun ServiceContent(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Registro sin QR")
                     }
-                }
-
-                AnimatedVisibility(visible = service.passengersCount > 1) {
-                    Column {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(
-                            onClick = onRemovePassenger,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PersonRemoveAlt1,
-                                contentDescription = "Descenso"
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Registrar descenso")
+                    AnimatedVisibility(visible = service.passengersCount >= 1) {
+                        Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = onRemovePassenger,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PersonRemoveAlt1,
+                                    contentDescription = "Descenso"
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Registrar descenso")
+                            }
                         }
                     }
                 }
+
+
             }
         }
         Button(onClick = {if(service.appFinishTime == null) onChangeStatus() }, modifier = Modifier.fillMaxWidth()) {
             Text(text = buttonText)
         }
+    }
+}
+
+@Composable
+private fun ServiceSummaryCard(service: Service, modifier: Modifier = Modifier) {
+    ElevatedCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Resumen del recorrido",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            SummaryRow(
+                icon = Icons.Default.Schedule,
+                label = "Horario programado",
+                value = "${service.startTime} - ${service.endTime}"
+            )
+            SummaryRow(
+                icon = Icons.Default.PlayArrow,
+                label = "Hora inicio de ruta",
+                value = service.appStartTime ?: "--:--"
+            )
+            SummaryRow(
+                icon = Icons.Default.Flag,
+                label = "Hora final de ruta",
+                value = service.appEndTime ?: "--:--"
+            )
+            SummaryRow(
+                icon = Icons.Default.Groups,
+                label = "Pasajeros que abordaron",
+                value = service.passengersCount.toString()
+            )
+            SummaryRow(
+                icon = Icons.Default.LocationOn,
+                label = "Paradas realizadas",
+                value = service.stops.size.toString()
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryRow(icon: ImageVector, label: String, value: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = 10.dp)
+                .weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

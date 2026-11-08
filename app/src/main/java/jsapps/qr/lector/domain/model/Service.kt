@@ -18,5 +18,6 @@ data class Service(
     val isConfirmed: Boolean = false,
     val status: String = "Servicio programado",
     val passengersCount: Int,
-    val serviceType: String
+    val serviceType: String,
+    val stops: List<Stop> = emptyList()
 )

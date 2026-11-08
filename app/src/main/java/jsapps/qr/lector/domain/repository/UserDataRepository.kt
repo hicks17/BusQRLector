@@ -11,6 +11,9 @@ interface UserDataRepository {
 
     suspend fun updateJwt(jwt: String)
 
+    // Persiste el perfil extendido del chofer (obtenido de Room o, en su defecto, de la API).
+    suspend fun saveDriverProfile(driverData: UserData)
+
     suspend fun setDarkMode(enabled: Boolean)
 
     // "Logout": limpia solo los datos de sesión, conserva preferencias (darkMode, etc.)

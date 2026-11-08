@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -123,11 +126,12 @@ fun LogInScreen(
 
         Button(
             onClick = viewModel::onLogIn,
-            enabled = screenState.enableLogIn && !screenState.isLoading
+            enabled = screenState.enableLogIn && !screenState.isLoading,
+            modifier = Modifier.widthIn(min = 180.dp)
         ) {
             if (screenState.isLoading) {
                 Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 3.dp)
                 }
             } else {
                 Text("Iniciar sesión")
@@ -136,7 +140,10 @@ fun LogInScreen(
         Spacer(modifier = Modifier.height(16.dp))
         HorizontalDivider(modifier = Modifier.padding(horizontal = 22.dp), thickness = 1.dp)
         Text("¿No tienes una contraseña?", color = MaterialTheme.colorScheme.onSurface)
-        Button(onClick = { onCreatePassword() }) {
+        Button(onClick = { onCreatePassword() }, enabled = !screenState.isLoading, colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )) {
             Text("Crear contraseña")
         }
     }

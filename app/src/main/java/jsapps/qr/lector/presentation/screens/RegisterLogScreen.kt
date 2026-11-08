@@ -52,7 +52,7 @@ fun RegisterLogScreen(){
 
     LazyColumn(modifier = Modifier
         .fillMaxSize()
-        .statusBarsPadding()){
+        ){
 
         item {
             Text("Historial de registros",

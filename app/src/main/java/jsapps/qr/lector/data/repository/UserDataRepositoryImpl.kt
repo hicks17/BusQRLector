@@ -31,6 +31,19 @@ class UserDataRepositoryImpl @Inject constructor(
         userDataDao.updateJwt(jwt)
     }
 
+    override suspend fun saveDriverProfile(driverData: UserData) {
+        val driverId = driverData.driverId ?: return
+        userDataDao.saveDriverProfile(
+            driverId = driverId,
+            name = driverData.name.orEmpty(),
+            unitId = driverData.unitId,
+            clientId = driverData.clientId,
+            clientName = driverData.clientName,
+            avatarUrl = driverData.avatarUrl,
+            companyUrl = driverData.companyUrl
+        )
+    }
+
     override suspend fun setDarkMode(enabled: Boolean) {
         userDataDao.updateDarkMode(enabled)
     }

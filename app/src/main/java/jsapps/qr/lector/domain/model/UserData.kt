@@ -8,7 +8,9 @@ data class UserData(
     val jwt: String? = null,
     val darkMode: Boolean = false,
     val clientId: Int? = null,
-    val clientName: String? = null
+    val clientName: String? = null,
+    val avatarUrl: String? = null,
+    val companyUrl: String? = null
 ) {
     val isLoggedIn: Boolean get() = !jwt.isNullOrBlank()
 }
