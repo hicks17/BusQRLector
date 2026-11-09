@@ -152,6 +152,59 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
   en la JVM con Robolectric (Room en memoria + MockWebServer con los JSON literales del contrato). Las instrumentadas
   (`TripDaoTest`, `KeystoreCipherTest`, `LogInContentTest`) compilan y quedan para correr en un emulador.
 
+## Fase 3 — Acciones del viaje
+
+**Botón principal (§4.3)**
+- `MainActionResolver` es una función pura sobre el estado efectivo del viaje: programado → Confirmar; confirmado →
+  Iniciar recorrido; en_traslado / en_curso con paradas pendientes → "Llegué a parada N" (la siguiente sin
+  `hora_llegada` por `orden`); sin pendientes → Finalizar; terminado, cancelado u otro → sin botón.
+- **Desconfirmado = sin botón en cualquier estatus**, como dice la tabla (el servidor solo bloquea Confirmar). Si
+  monitoreo desconfirma un viaje ya iniciado, el operador no puede finalizarlo desde la app. "Llamar a monitoreo" sigue
+  pendiente de número.
+- Finalizar anticipado: con paradas pendientes hay un botón secundario "Finalizar" que pregunta "Aún hay paradas sin
+  registrar, ¿finalizar?". La sugerencia de "parada a < 150 m" (opcional) no se implementó.
+- Después de cada acción el botón queda deshabilitado 0.8 s: con el estado optimista cambia al instante a la siguiente
+  acción y un doble toque en Confirmar iniciaría el recorrido.
+- Finalizar: pasajeros 0–500 obligatorio (lo que valida el servidor; la especificación decía 0–60), km 0–5000 opcional,
+  acepta coma o punto. El botón del diálogo es la confirmación. La sugerencia de km por GPS llega en la fase 4.
+
+**Cola `pending_actions` (Room v4, AutoMigration 3→4)**
+- Cada toque guarda una fila con el cuerpo exacto a enviar y la **hora del toque** (no la de leer el GPS ni la del envío),
+  ISO 8601 con zona. `lat`/`lng` de la última ubicación de < 2 min o una lectura nueva con tope de 5 s; sin permiso
+  (llega en la fase 4) se omiten.
+- En lugar de guardar `url` y `metodo` (§6.2) se guarda el tipo de acción y la ruta se arma al enviar.
+- Las filas guardan el `operator_id`: tras un 401 y el login de otro operador, lo pendiente del anterior no se envía con el
+  token equivocado ni se mezcla en su pantalla; se envía cuando el dueño vuelve a entrar.
+- Sin FK a `trips`: la caché se poda y se borra al cerrar sesión, la cola no.
+- **Estado efectivo** = caché del servidor + acciones pendientes aplicadas en orden por `TripOverlay`, con las mismas
+  precondiciones que el servidor. Así la UI cambia al instante sin red, el viaje muestra "Pendiente de enviar" y un refresh
+  no borra lo hecho.
+- Mientras el estatus venga del celular, el chip usa el texto propio del estatus (no hay `estatus_nombre` del servidor).
+
+**Envío**
+- FIFO por viaje: si la acción más vieja de un viaje falla, las siguientes de ese viaje esperan (el servidor rechazaría
+  "iniciar" antes de "confirmar"); los demás viajes siguen. Sin red o timeout se corta la pasada completa.
+- Resultado: 2xx (incluido `ya_registrado: true`) → se borra y se adelanta la caché en la misma transacción (sin
+  regresar al estatus anterior mientras llega la recarga); 400/403/404/409 y otros 4xx → queda como **rechazada** con el
+  `message` del servidor, no se reintenta, y el detalle la muestra hasta que el operador toca "Entendido"; 401 → pausa
+  (la sesión se cierra y se reanuda al volver a entrar); 5xx, 408, 429, timeout, sin red → reintento.
+- Tras la pasada se recargan los viajes tocados: el servidor manda (horas reales, `ya_registrado` con la hora original).
+- Acciones con más de 7 días sin poder enviarse se marcan rechazadas ("Se descartó porque llevaba más de 7 días…").
+- Cuándo se envía: al tocar (intento inmediato en el proceso), al volver la red (callback de conectividad), al iniciar
+  sesión y con un trabajo único de WorkManager (requiere red) para reintentos aunque cierren la app.
+- Backoff: 30 s, 1, 2, 4 y 5 min de tope. El backoff de WorkManager no tiene tope configurable (llega a 5 h), así que el
+  worker se reprograma solo con el retraso calculado. Un mutex evita enviar la misma acción dos veces en paralelo.
+- WorkManager se actualizó al catálogo de versiones sin cambiar la versión (2.9.0); se revisa en la fase 4 con el servicio
+  en primer plano.
+
+**Cerrar sesión**
+- Si hay acciones sin enviar, el diálogo avisa "Hay N acciones sin enviar…" y antes de cerrar se intenta enviarlas
+  (máx. 10 s). Logout borra la cola; un 401 no.
+
+**Pruebas**
+- Migración 3→4: Robolectric no encuentra los esquemas como assets, así que la prueba crea la base v3 con el SQL exacto de
+  `3.json` (desde el classpath) y la abre con Room v4, que migra y valida el esquema.
+
 ## Pendientes
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
