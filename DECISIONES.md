@@ -391,6 +391,46 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - "Cerrar sesión" con el mismo diálogo y la misma lógica que el menú lateral (`LogoutUseCase`): si hay datos en cola intenta
   enviarlos hasta 10 s y luego cierra sesión.
 
+## Fase 7 — Pulido y release
+
+**Release y R8**
+- `release`: R8 con ofuscación y reducción de código y recursos (`isMinifyEnabled`, `isShrinkResources`); mapping en
+  `app/build/outputs/mapping/<variante>/mapping.txt` para subirlo a Play.
+- Reglas propias (`proguard-rules.pro`): los DTO heredados de `data/model` se conservan completos porque Gson los lee por
+  nombre de campo; `-dontwarn io.socket.**`; se quitan `Log.v/d` del release (los `Log.w/e` no llevan token ni coordenadas).
+  Lo demás (Retrofit, OkHttp, kotlinx.serialization, Room, Hilt, WorkManager, MapLibre, Play Services) trae sus reglas.
+- Revisado en el mapping de un `prodRelease` real: los DTO de kotlinx.serialization conservan el campo `Companion` y el
+  método `serializer()` (los busca por reflexión el convertidor de Retrofit), `SyncWorker` conserva su nombre (WorkManager lo
+  guarda en su base) y los servicios y receivers del manifest también.
+- **No se ha ejecutado el APK de release en un teléfono**: falta instalarlo en un emulador o en un teléfono sin la app de
+  pruebas (la firma distinta obliga a desinstalar la anterior).
+- Firma: `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` desde
+  `local.properties`, `-P` o variables de entorno. Sin ellas el AAB sale sin firmar y Gradle avisa. Verificado con una llave
+  desechable: `apksigner` y `jarsigner` validan el APK y el AAB.
+- `checkProdReleaseConfig`: el release de `prod` no se arma si `BASE_URL_PROD` falta, no es HTTPS o es la de relleno.
+- Las claves de build aceptan `-PCLAVE=valor` y variables de entorno además de `local.properties`, para CI.
+
+**Accesibilidad y Material 3** (auditoría con la guía de android-ux)
+- Títulos como encabezados para TalkBack (`heading()`): login, lista, detalle (ruta, resumen, paradas), asistente de
+  permisos y perfil.
+- Elementos compuestos leídos como uno (`mergeDescendants`): cada parada (número, estado, nombre, horas), filas del resumen,
+  aviso de desconfirmado, tarjetas y filas de permisos del perfil.
+- Áreas táctiles ≥ 48 dp en los botones nuevos; la barra del GPS anuncia los cambios (`liveRegion`).
+- Sin colores ni radios fijos en las pantallas del operador: el chip, las tarjetas y los diálogos usan
+  `MaterialTheme.shapes`; el verde de éxito y el punto de "estás aquí" del mapa salen del tema (claro y oscuro); las paradas
+  pendientes usan `outline`.
+- Textos de los diálogos compartidos, la barra inferior y el menú lateral pasaron a `strings.xml`.
+- Pruebas de UI de Compose en la JVM (Robolectric) que comprueban encabezados, filas agrupadas, áreas táctiles, estados
+  habilitado/deshabilitado y la región viva. En modo inspección el mapa muestra un recuadro, porque MapLibre necesita su
+  librería nativa.
+- Pendiente de revisar en teléfono (checklist de campo, sección 5): TalkBack real, texto al 200 % y tema oscuro.
+
+**Documentación**
+- `README.md`: configuración, flavors, prueba contra el backend local, arquitectura, pruebas, release y declaraciones de
+  Play Console (ubicación en segundo plano, tipo de servicio, exclusión de batería, seguridad de los datos).
+- `docs/CHECKLIST-CAMPO.md`: §13–§14 por teléfono, con columnas para anotar resultado, canal y segundos de "Probar
+  conexión", y consumo de un turno.
+
 ## Pendientes
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).

@@ -294,4 +294,17 @@ La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Inicia
     <string name="profile_server">Servidor</string>
     <string name="profile_pending_data">Datos sin enviar</string>
     <string name="profile_logout">Cerrar sesión</string>
+
+    <!-- Diálogos compartidos y menú (fase 7: textos fuera del código) -->
+    <string name="dialog_loading">Cargando…</string>
+    <string name="dialog_success_title">¡Listo!</string>
+    <string name="logout_confirm_body">¿Estás seguro de que deseas cerrar sesión?</string>
+    <string name="update_required_title">Actualización requerida</string>
+    <string name="update_required_body">Hay una nueva versión disponible. Debes actualizar para continuar.</string>
+    <string name="update_required_action">Actualizar ahora</string>
+    <string name="menu_open">Abrir menú</string>
+    <string name="menu_title">Menú</string>
+    <string name="menu_settings">Ajustes</string>
+    <string name="menu_fuel_tickets">Tickets de combustible</string>
+    <string name="menu_directory">Directorio</string>
 </resources>
