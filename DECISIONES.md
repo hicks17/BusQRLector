@@ -101,6 +101,57 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
   la regla de mostrar siempre el `message`. Sugerencia para el back: redactarlo para el operador.
 - `GET /app/yo` no es nulo en `empresa`, pero el DTO lo acepta como opcional para no fallar si llegara null.
 
+## Fase 2 — Viajes y catálogos
+
+**Estructura**
+- "Mis viajes" (`ServicesScreen`) y el detalle (`ServiceDetail`) se movieron a `feature/trips/presentation/{list,detail}`.
+  El repositorio heredado `ServicesRepository` se dividió: lo de viajes lo reemplaza `TripRepository`; lo de pasajeros a
+  bordo (QR, sin QR, descenso) queda como `PassengersRepository` con sus mocks, sin cambios de comportamiento.
+- Se borró el modelo de prueba `Service`/`Stop`, sus casos de uso y la máquina de 5 pasos del botón (era sobre datos
+  falsos). El botón principal regresa en la fase 3 con la tabla §4.3.
+
+**Caché (Room v3)**
+- Tablas `trips`, `stops`, `day_trips` (qué viajes trajo cada fecha consultada y en qué orden), `day_fetches` (hora de la
+  última descarga correcta de cada fecha, aunque viniera vacía) y `catalogs`. Esquema exportado en `app/schemas/`.
+- `day_trips` existe aparte de `trips.date` porque la consulta de hoy incluye viajes de ayer que siguen activos. Un viaje
+  se borra solo cuando ya no aparece en ninguna fecha consultada.
+- Las paradas se guardan con llave `(trip_id, id)`: la parada es del trazo y varios viajes comparten trazo, pero la llegada
+  es de cada viaje.
+- Las fechas del servidor se guardan como llegan (sin zona) y se interpretan al leer.
+- Se conservan las fechas de 8 días atrás a 8 adelante (el rango del DatePicker ±1 día de margen); lo demás se poda en
+  cada descarga.
+- No hay endpoint de un solo viaje: "actualizar" en el detalle vuelve a pedir `GET /app/viajes?fecha=<fecha del viaje>`.
+  Si el viaje ya no viene, el detalle muestra "Este viaje ya no está disponible".
+- De la versión 1–2 (tabla `userData`) se migra de forma destructiva; de la 3 en adelante, migraciones reales
+  (las colas de las fases 3–4 no se pueden perder).
+
+**Lista y detalle**
+- "Hoy" es la fecha de la empresa (`America/Mexico_City`), no la del celular en UTC. Se recalcula al recargar por si la app
+  quedó abierta pasada la medianoche.
+- DatePicker con días fuera de rango deshabilitados; Hoy / Mañana como chips.
+- Sin caché y sin red: pantalla de error con Reintentar. Con caché: se muestra lo guardado con "Sin conexión — datos de
+  HH:MM" (o "No se pudo actualizar — datos de HH:MM" y el `message` del servidor si fue otro error).
+- Chip de estatus con el `estatus_nombre` del servidor y color por `clave`; estatus desconocidos se muestran en gris y
+  son de solo lectura.
+- Card de resumen en viajes `terminado`: pasajeros, paradas registradas / total y km (`km_recorrido` → estimado por GPS
+  [fase 4] → `kilometros` planeados, con su leyenda).
+- La sección heredada de pasajeros a bordo se muestra con el viaje en `en_traslado` / `en_curso`.
+- Mapa: MapLibre con `MAP_STYLE_URL`, trazo como línea y paradas numeradas (gris pendiente, verde registrada) con capas
+  GeoJSON. Los números usan la fuente "Noto Sans Bold" de OpenFreeMap; con otro estilo que no la tenga solo se ven los
+  círculos. La posición actual del celular se agrega en la fase 4 (necesita el permiso de ubicación).
+- El indicador fijo del GPS (§4.9) llega en la fase 4.
+
+**Catálogos**
+- Se recargan en segundo plano después de cada login (`SessionStartListener`); sin red se queda la caché anterior. La
+  recarga al abrir Incidencias llega en la fase 6.
+- Al cerrar sesión (logout o 401) se borran viajes y catálogos: son del operador y de su empresa. Las colas de las fases
+  siguientes solo se borran en logout; con 401 se pausan.
+
+**Pruebas**
+- No hay emulador y el celular conectado tiene la app instalada, así que las pruebas de Room y de los repositorios corren
+  en la JVM con Robolectric (Room en memoria + MockWebServer con los JSON literales del contrato). Las instrumentadas
+  (`TripDaoTest`, `KeystoreCipherTest`, `LogInContentTest`) compilan y quedan para correr en un emulador.
+
 ## Pendientes
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
