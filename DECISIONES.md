@@ -205,6 +205,91 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - Migración 3→4: Robolectric no encuentra los esquemas como assets, así que la prueba crea la base v3 con el SQL exacto de
   `3.json` (desde el classpath) y la abre con Room v4, que migra y valida el esquema.
 
+## Fase 4 — Servicio de ubicación
+
+**Restricciones de Android para el Foreground Service (targetSdk 36), revisadas en la documentación oficial**
+- Desde Android 12 no se puede iniciar un Foreground Service con la app en segundo plano
+  (`ForegroundServiceStartNotAllowedException`). BOOT_COMPLETED, LOCKED_BOOT_COMPLETED y MY_PACKAGE_REPLACED **sí** son
+  excepciones; WorkManager / JobScheduler **no** lo son.
+  (developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)
+- Android 15 prohíbe iniciar desde BOOT_COMPLETED los tipos dataSync, camera, mediaPlayback, phoneCall, mediaProjection y
+  microphone. **`location` no está en la lista.** (about/versions/15/behavior-changes-15)
+- Permisos "mientras se usa": un servicio tipo `location` creado desde segundo plano solo accede a la ubicación si la app
+  tiene `ACCESS_BACKGROUND_LOCATION`. La página de tipos lo dice en general; la de restricciones lo limita a ciertos
+  arranques (componentes del sistema, notificaciones…) y no menciona BOOT_COMPLETED. **Ambiguo: hay que probarlo en
+  dispositivo.** (fgs/service-types#location y restrictions-bg-start#wiu-restrictions)
+- Android 14+: el tipo `location` requiere `FOREGROUND_SERVICE_LOCATION` en el manifest y un permiso de ubicación concedido
+  al llamar `startForeground`; si no, `SecurityException`. Por eso el servicio **nunca se inicia sin permiso** y
+  `startForeground` va primero y protegido.
+- Android 16: los trabajos de WorkManager que corren junto a un Foreground Service cuentan para la cuota de ejecución. El
+  envío principal va dentro del servicio (cada `intervalo_envio_s`); WorkManager queda de respaldo.
+
+**Cómo se usa**
+- **Quién enciende y apaga el servicio:** `TrackingCoordinator` observa los viajes iniciados según el estado efectivo (caché +
+  cola): "Iniciar recorrido" lo enciende y "Finalizar" del último viaje lo apaga, también sin red. Se apaga si monitoreo
+  cancela o cierra el viaje (al recargar ya no está activo), en logout y con un 401 (la caché se borra). El propio servicio
+  se detiene si se queda sin viajes iniciados.
+- **Tras reiniciar o actualizar la app:** `BootReceiver` (BOOT_COMPLETED / MY_PACKAGE_REPLACED). Con sesión, viaje iniciado y
+  permiso "todo el tiempo" inicia el servicio; sin ese permiso, o si el sistema lo rechaza, publica la notificación
+  "Ubicación en pausa — toca para reanudar" (tocar una notificación sí permite iniciarlo). Además, cada vez que la app pasa
+  a primer plano se reintenta.
+- `START_STICKY`: si el sistema mata el servicio lo recrea; si al recrearlo no puede pasar a primer plano, se detiene y el
+  indicador lo marca en rojo ("El envío de ubicación se detuvo — Reanudar").
+- Notificación persistente en canal de baja importancia: "Compartiendo ubicación del viaje #N"; tocarla abre el detalle.
+
+**Lectura del GPS**
+- FusedLocationProviderClient con las frecuencias de `config`: movimiento (≥ 3 km/h) alta precisión cada
+  `intervalo_movimiento_s` y 10 m; detenido (< 3 km/h por más de 2 min) balanceado cada `intervalo_detenido_s`. Vuelve a
+  movimiento con un punto > 3 km/h o > 50 m del último ancla. Como con 10 m de distancia mínima el proveedor deja de mandar
+  puntos al detenerse, también hay un reloj cada 30 s que evalúa el cambio a detenido.
+- Filtro: precisión > `precision_maxima_m`, 0,0 y coordenadas fuera de rango se descartan. Velocidad (×3.6), rumbo, batería
+  fuera del rango del servidor se mandan vacíos en lugar de arriesgar un 400 de todo el lote. Puntos sin precisión se
+  aceptan (el servidor solo descarta los que traen > 50).
+- **Se pide ubicación precisa**: con la aproximada (≈ 2 km) el servidor descartaría todos los puntos; el indicador lo marca
+  en rojo.
+
+**Cola y envío de puntos (Room v5, AutoMigration 4→5)**
+- `location_points` con llave única (operador, hora del punto): no hay duplicados y, tras un 401, los puntos esperan a su
+  operador. Tope de 50,000: se borran los más viejos.
+- Lotes de hasta `lote_maximo`, los más viejos primero. 200 → se borran todos los enviados (incluidos los descartados);
+  413 → se divide a la mitad hasta que pase; 400 (u otro 4xx) → se borra el lote y se registra en el log sin coordenadas;
+  401 → pausa; 5xx, 408, 429, timeout o sin red → se conservan, con backoff.
+- Orden al sincronizar: acciones, luego puntos (§9). Fase 5 agrega latido y comandos al final.
+- Además del envío del servicio, un trabajo periódico de 15 min con red como requisito (KEEP) por si el servicio murió con
+  datos en cola; se cancela en logout.
+- Los `comandos` de la respuesta se guardan en el DTO para la fase 5.
+
+**Km por GPS**
+- `trip_odometers` acumula Haversine entre puntos aceptados mientras cada viaje está iniciado (los puntos se borran al
+  enviarse, el acumulado no). Se ignoran tramos que implicarían > 200 km/h (mismo umbral que el servidor para saltos).
+- Se sugiere en Finalizar ("Medido por GPS: X km — Usar") y en el resumen del viaje terminado cuando el servidor no tiene
+  `km_recorrido` (leyenda "estimado").
+
+**Permisos (§6.3) y aviso destacado**
+- Asistente tras el primer login y desde el indicador rojo: notificaciones → aviso destacado → ubicación precisa → "todo el
+  tiempo" → exclusión de ahorro de batería con guía por fabricante (dontkillmyapp.com). Cada paso tiene su explicación y
+  "Ahora no"; al final, un resumen con lo que falta y botones a Ajustes.
+- El aviso destacado va **justo antes** de pedir ubicación y menciona el uso "incluso cuando la app está cerrada o no se
+  está usando", como lo exige la política de Google Play. Si el operador lo declina, no se pide ubicación.
+- "Iniciar recorrido" sin permiso de ubicación no se bloquea (la acción queda en la cola) pero abre el asistente; en cuanto
+  se concede, el servicio arranca.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Google Play revisa su uso; se justifica como rastreo de flota durante el viaje.
+  Si Play lo rechaza, se quita el permiso y el paso abre la lista general de optimización.
+- Los permisos se releen cada vez que la app pasa a primer plano y al cambiar el GPS desde el panel rápido.
+
+**Indicador del GPS (§4.9)**
+- En "Mis viajes" y en el detalle. Rojo con acción: falta ubicación precisa → asistente; GPS apagado → Ajustes de ubicación;
+  falta "todo el tiempo" / notificaciones / ahorro de batería → asistente. Los rojos se muestran aunque no haya viaje, para
+  corregirlos antes de salir. Se agregó un rojo que la tabla no tiene: viaje iniciado con el servicio detenido ("Reanudar").
+- Amarillo: sin red o último envío fallido, con los puntos en cola. Gris: sin viaje iniciado. Verde: lo demás.
+
+**Otros**
+- El mapa del detalle muestra la posición actual: la última aceptada por el servicio o una lectura al abrir el detalle.
+- Las acciones ya llevan `lat`/`lng` cuando hay permiso.
+- Logout: "Hay N datos sin enviar" cuenta acciones y puntos; logout borra puntos y odómetros, un 401 no.
+- MainActivity es `singleTop` para que la notificación abra el viaje en la misma instancia.
+- WorkManager se queda en 2.9.0: el servicio de ubicación no depende de él.
+
 ## Pendientes
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
