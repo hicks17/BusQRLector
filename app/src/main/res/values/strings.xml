@@ -96,6 +96,8 @@
     <string name="rejected_stop">No se pudo registrar la parada %1$d</string>
     <string name="rejected_stop_unknown">No se pudo registrar la parada</string>
     <string name="rejected_finish">No se pudo finalizar el viaje</string>
+    <string name="rejected_note">No se pudo enviar la nota</string>
+    <string name="rejected_incident">No se pudo enviar la incidencia</string>
     <string name="rejected_expired">Se descartó porque llevaba más de 7 días sin poder enviarse.</string>
     <string name="rejected_default">El servidor no aceptó esta acción.</string>
 
@@ -237,4 +239,59 @@ La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Inicia
     <string name="otp_code">Código de verificación</string>
     <string name="otp_verify">Validar</string>
     <string name="otp_password_sent">Se ha mandado la contraseña a tu celular</string>
+
+    <!-- Notas e incidencias (§4.5 / §4.6) -->
+    <string name="action_send">Enviar</string>
+    <string name="action_sending">Guardando…</string>
+    <string name="field_required">Obligatorio</string>
+    <string name="text_counter">%1$d / %2$d</string>
+    <string name="trip_add_note">Agregar nota</string>
+    <string name="trip_report_incident">Reportar incidencia</string>
+    <string name="trip_form_offline_hint">Si no hay conexión se guarda en el teléfono y se envía a monitoreo en cuanto vuelva.</string>
+    <string name="note_title">Nota del viaje #%1$d</string>
+    <string name="note_label">Nota</string>
+    <string name="note_placeholder">¿Qué quieres avisar a monitoreo?</string>
+    <string name="note_saved">Nota registrada</string>
+    <string name="incident_title">Incidencia del viaje #%1$d</string>
+    <string name="incident_type_label">Tipo de incidencia</string>
+    <string name="incident_type_optional">Opcional con incidente formal</string>
+    <string name="incident_type_none">Sin tipo</string>
+    <string name="incident_formal_label">Incidente formal</string>
+    <string name="incident_formal_supporting">Aparece en el módulo de Incidentes de monitoreo. Pide causa y efecto.</string>
+    <string name="incident_cause_label">Causa</string>
+    <string name="incident_effect_label">Efecto</string>
+    <string name="incident_comment_label">Comentario (opcional)</string>
+    <string name="incident_auto_data">Se registran la hora y tu ubicación actuales.</string>
+    <string name="incident_catalogs_empty">No hay catálogos de incidencias guardados. Conéctate a internet para descargarlos.</string>
+    <string name="incident_saved">Incidencia registrada</string>
+
+    <!-- Perfil / Sesión (§4.7) -->
+    <string name="tab_trips">Servicios</string>
+    <string name="tab_registers">Registros</string>
+    <string name="tab_profile">Perfil</string>
+    <string name="profile_employee_number">No. de empleado %1$s</string>
+    <string name="profile_unknown">—</string>
+    <string name="profile_unit_label">Unidad asignada</string>
+    <string name="profile_no_unit">Sin unidad asignada</string>
+    <string name="profile_company_label">Empresa</string>
+    <string name="profile_refresh_error">No se pudo actualizar el perfil</string>
+    <string name="profile_permissions_title">Permisos y ubicación</string>
+    <string name="profile_permission_precise">Ubicación precisa</string>
+    <string name="profile_permission_background">Ubicación todo el tiempo</string>
+    <string name="profile_permission_gps">GPS encendido</string>
+    <string name="profile_permission_notifications">Notificaciones</string>
+    <string name="profile_permission_battery">Sin ahorro de batería</string>
+    <string name="profile_permission_ok">Listo</string>
+    <string name="profile_permission_missing">Falta</string>
+    <string name="profile_review_permissions">Revisar permisos</string>
+    <string name="profile_battery_guide">Guía de ahorro de batería</string>
+    <string name="profile_battery_guide_title">Ahorro de batería en tu teléfono</string>
+    <string name="profile_battery_guide_open">Ver guía completa</string>
+    <string name="profile_device_title">Sesión y dispositivo</string>
+    <string name="profile_app_version">Versión de la app</string>
+    <string name="profile_device_id">ID del dispositivo</string>
+    <string name="profile_last_heartbeat">Último latido recibido</string>
+    <string name="profile_server">Servidor</string>
+    <string name="profile_pending_data">Datos sin enviar</string>
+    <string name="profile_logout">Cerrar sesión</string>
 </resources>

@@ -353,6 +353,44 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - La librería no implementa `onClosing` de OkHttp: si un proxy cierra con un frame de cierre limpio, la desconexión se
   detecta por el timeout de ping de Engine.IO (≈ 45 s). Caídas de red y `disconnect` del servidor se detectan al momento.
 
+## Fase 6 — Notas, incidencias y perfil
+
+**Notas e incidencias en la cola de acciones**
+- Van a `pending_actions` como cualquier acción del viaje (tipos `nota` e `incidencia`), con el cuerpo exacto armado al
+  tocar "Enviar". **Sin migración de Room**: la tabla ya guarda el cuerpo JSON y el tipo.
+- FIFO por viaje: una nota escrita después de un "Confirmar" que no se ha podido enviar espera detrás de él.
+- No cambian el estatus (el estado efectivo las ignora) pero cuentan como "Pendiente de enviar" y en "Hay N datos sin
+  enviar". Con 201 se borran sin recargar el viaje.
+- Rechazo (400/403/404/409): queda la tarjeta "No se pudo enviar la nota / la incidencia" con el `message` del servidor.
+  Con `CATALOGO_INVALIDO` los catálogos se recargan al volver a abrir Incidencias (se recargan siempre al abrirla, §3.4).
+- **No son idempotentes y la API no tiene llave de idempotencia.** Si el servidor la guardó pero la respuesta se perdió
+  (timeout), el reintento la duplica. Se prefiere un duplicado a perder una nota o incidencia.
+- La nota no lleva fecha (el contrato no tiene ese campo): una nota escrita sin red queda con la hora en que llegó al
+  servidor. La incidencia sí lleva `fecha`, `lat` y `lng` del momento de tocar "Enviar".
+
+**Formularios (§4.5 y §4.6)**
+- Pantallas completas al estilo de diálogo de pantalla completa de Material 3 (cerrar a la izquierda, "Enviar" a la
+  derecha), abiertas desde los botones "Agregar nota" y "Reportar incidencia" del detalle, en **cualquier estatus**
+  (también terminados y cancelados, §5.7). Al guardar vuelven al detalle con "Nota registrada" / "Incidencia registrada".
+- Nota: 1–980 caracteres sin contar espacios al inicio y al final; el campo no deja escribir más de 980; contador.
+- Incidencia: sin "Incidente formal", el tipo es obligatorio. Con él, causa y efecto son obligatorios y el tipo es opcional
+  (se manda todo en el mismo request si hay ambos). Si se apaga el interruptor, causa y efecto no se envían aunque se
+  hubieran elegido. Comentario opcional de hasta 300; vacío se omite.
+- Sin catálogos en caché y sin red: aviso con "Reintentar". Con caché, un error de red al recargarlos no estorba.
+
+**Perfil / Sesión (§4.7)**
+- La pestaña "Inicio" pasó a ser **"Perfil"** (su TODO de la fase 1 lo indicaba) y la app ahora **abre en "Servicios"**:
+  después del login el operador ve sus viajes del día (§3). Orden de la barra: Servicios, Registros, Perfil.
+- Nombre y número de empleado salen de la sesión (funcionan sin red). Empresa, unidad, placas y último latido salen de
+  `GET /app/yo` al abrir y con pull-to-refresh; sin red se muestra un aviso con "Reintentar" en lugar de vaciar la
+  pantalla. La API no tiene foto: iniciales.
+- Versión de la app, ID del dispositivo (los primeros 8 caracteres del `device_id` de la instalación) y URL del servidor
+  (solo en builds de desarrollo; se cambia desde el login).
+- Estado de permisos (ubicación precisa, todo el tiempo, GPS, notificaciones, ahorro de batería) con "Revisar permisos"
+  (abre el asistente) y "Guía de ahorro de batería" según el fabricante (texto + dontkillmyapp.com).
+- "Cerrar sesión" con el mismo diálogo y la misma lógica que el menú lateral (`LogoutUseCase`): si hay datos en cola intenta
+  enviarlos hasta 10 s y luego cierra sesión.
+
 ## Pendientes
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
