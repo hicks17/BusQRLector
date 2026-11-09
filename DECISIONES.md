@@ -28,6 +28,7 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
   ahora usa `CircularProgressIndicator`.
 - Se quitaron dependencias sin uso: `adaptive-navigation3` (alfa), `play-services-maps` (el mapa es MapLibre), el plugin
   kapt y los alias duplicados de `navigation3`.
+- Fase 5: `io.socket:socket.io-client` **2.1.2** (la última; la API pide Socket.IO v4 = cliente Java 2.x).
 
 ## Configuración (local.properties)
 
@@ -254,10 +255,10 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - Lotes de hasta `lote_maximo`, los más viejos primero. 200 → se borran todos los enviados (incluidos los descartados);
   413 → se divide a la mitad hasta que pase; 400 (u otro 4xx) → se borra el lote y se registra en el log sin coordenadas;
   401 → pausa; 5xx, 408, 429, timeout o sin red → se conservan, con backoff.
-- Orden al sincronizar: acciones, luego puntos (§9). Fase 5 agrega latido y comandos al final.
+- Orden al sincronizar: acciones, luego puntos (§9); el latido va después (fase 5).
 - Además del envío del servicio, un trabajo periódico de 15 min con red como requisito (KEEP) por si el servicio murió con
   datos en cola; se cancela en logout.
-- Los `comandos` de la respuesta se guardan en el DTO para la fase 5.
+- Los `comandos` de la respuesta se procesan desde la fase 5.
 
 **Km por GPS**
 - `trip_odometers` acumula Haversine entre puntos aceptados mientras cada viaje está iniciado (los puntos se borran al
@@ -289,6 +290,68 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - Logout: "Hay N datos sin enviar" cuenta acciones y puntos; logout borra puntos y odómetros, un 401 no.
 - MainActivity es `singleTop` para que la notificación abra el viaje en la misma instancia.
 - WorkManager se queda en 2.9.0: el servicio de ubicación no depende de él.
+
+## Fase 5 — Latido y comandos remotos
+
+**Latido (`POST /app/latido`, §7)**
+- Mientras corre el servicio: cada `intervalo_latido_s` (el primero al iniciarlo) y uno inmediato si cambian el GPS, el
+  permiso de ubicación o el de "todo el tiempo". La batería sola no dispara latidos extra.
+- Al volver la red: acciones → puntos → latido (§9). La respuesta del latido trae los comandos pendientes, así que hace
+  las veces de "consultar comandos"; no se llama además `GET /app/comandos` (devolvería la misma lista).
+- Fuera de turno: el trabajo periódico de 15 min manda un latido si no hubo otro dentro del intervalo (el opcional de §6.1).
+  Lleva batería, GPS, permisos, red y versión; **nunca ubicación**.
+- No se encola: si falla se descarta y el siguiente lo sustituye. Un 401 cierra la sesión como cualquier otra llamada.
+- Campos: el esquema del servidor no acepta `null` en el latido; los desconocidos (batería, cargando) se omiten. `red` se
+  corta a 20 caracteres y `version_app` a 30.
+- **`red`**: `wifi`, `ethernet`, `vpn`, `sin_red`, o la generación móvil `2g` / `3g` / `4g` / `5g`. La generación sale de
+  `NetworkInfo.getSubtype()` (obsoleto pero funcional) porque `TelephonyManager.getDataNetworkType()` exige
+  READ_PHONE_STATE desde Android 11 y no vale otro permiso peligroso por un dato informativo. Si no se conoce, `celular`.
+  5G NSA se reporta como LTE → `4g`. La web muestra el valor tal cual (columna SEÑAL).
+
+**Reloj desfasado**
+- `hora_servidor` se ancla al reloj monotónico del teléfono (`elapsedRealtime`) en el punto medio de la petición (resta la
+  mitad de la latencia). Desfase = hora del teléfono − hora del servidor; con más de 2 min en cualquier sentido el indicador
+  se pone rojo: "Revisa la fecha y hora del teléfono — Ajustar" (abre Ajustes de fecha y hora).
+- Prioridad del rojo: después de "falta ubicación precisa" y "GPS apagado", antes de los demás permisos.
+- Se recalcula al recibir `ACTION_TIME_CHANGED`: si el operador corrige la hora, el aviso desaparece sin esperar otro latido.
+- Vive en memoria; tras reiniciar el proceso se vuelve a medir con el siguiente latido. No se corrigen las fechas de los
+  puntos: solo se avisa (§7).
+
+**Comandos (`ping`, §4 y §8)**
+- Canales: respuesta del latido, respuesta de `POST /app/posiciones`, `GET /app/comandos` cada vez que la app pasa a primer
+  plano con sesión, y el socket.
+- Un solo procesador para todos: deduplica por `id`, ignora tipos desconocidos sin contestarlos, pide ubicación fresca
+  (`getCurrentLocation`, 10 s; si falla, la última conocida; si no hay, sin lat/lng) y contesta por socket si está conectado
+  o por HTTP si no. Si el ack del socket no llega en 5 s o trae ERROR_INTERNO, se contesta por HTTP; si el servidor ya lo
+  había recibido, el 404 se ignora.
+- **Ubicación en el ping solo con un viaje iniciado** (mismo criterio que enciende el servicio). Fuera de turno se contesta
+  igual (batería, GPS, red, versión) pero sin lat/lng: el aviso destacado justifica la ubicación por los viajes y §6.1 dice
+  "solo durante el viaje"; mandarla fuera de turno quedaría fuera de lo aceptado (riesgo con la política de Google Play).
+  **Pendiente de confirmar** con el negocio; si se quiere siempre, hay que ampliar el texto del aviso.
+- Resultado: 200, 404 `COMANDO_NO_DISPONIBLE`, 400 y 401 → resuelto, no se repite. Sin red / 5xx → se vuelve a intentar si
+  el servidor lo entrega otra vez antes de expirar (90 s).
+- **El dedupe vive en memoria (6 h, tope 500 ids), sin tabla en Room.** El servidor nunca vuelve a entregar un comando ya
+  respondido (`estado IN ('pendiente','entregado')` en `tomarComandosPendientes`), así que tras reiniciar el proceso no hay
+  nada que recordar y no hace falta la migración a v6.
+- Sin FCM (opcional y requiere Firebase en el servidor): con la app cerrada desde recientes y sin servicio, el ping solo se
+  contesta cuando corre el trabajo periódico (≤ 15 min, normalmente después de los 90 s de expiración).
+
+**Socket.IO (opcional, §5)**
+- `io.socket:socket.io-client` 2.1.2 (excluyendo `org.json`, que ya trae Android). Usa métodos estáticos de OkHttp 3
+  (`HttpUrl.parse`, `MediaType.parse`, `RequestBody.create`) que OkHttp 5.3.2 conserva; verificado con `javap` y con una
+  prueba que conecta el cliente real contra un servidor Engine.IO simulado.
+- Solo mientras corre el servicio de ubicación. Transporte `websocket`, token en `auth.token`, URL base sin `/app` (la de
+  Ajustes en dev). Si la URL base tiene ruta (`https://host/gt/`), se conecta al origen con `path` `/gt/socket.io` para que
+  el namespace siga siendo `/`.
+- Usa el mismo pool de OkHttp que Retrofit pero sin interceptores (el token no va en header ni en la URL; no aparece en logs).
+- La reconexión automática de la librería está apagada y la maneja la app: exponencial 2 s → 60 s con jitter (entre la
+  mitad y el total del escalón), se reinicia tras una conexión buena, y un cambio de red reconecta de inmediato (corta la
+  espera o la conexión vieja).
+- `connect_error` "Sesión inválida" → no se reintenta; se valida la sesión con `GET /app/comandos` (si da 401, al login). Si
+  HTTP sigue sirviendo, el socket queda apagado hasta que el servicio vuelva a iniciar. "No se pudo validar la sesión" →
+  reintento con backoff.
+- La librería no implementa `onClosing` de OkHttp: si un proxy cierra con un frame de cierre limpio, la desconexión se
+  detecta por el timeout de ping de Engine.IO (≈ 45 s). Caídas de red y `disconnect` del servidor se detectan al momento.
 
 ## Pendientes
 

@@ -159,6 +159,10 @@ dependencies {
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
+    // Canal opcional de comandos (§5 de la API). org.json ya viene en Android.
+    implementation(libs.socketio.client) {
+        exclude(group = "org.json", module = "json")
+    }
     //test
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

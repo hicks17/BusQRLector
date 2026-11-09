@@ -130,8 +130,10 @@
     <string name="gps_problem_notifications">Notificaciones desactivadas</string>
     <string name="gps_problem_battery">Ahorro de batería activo</string>
     <string name="gps_problem_service">El envío de ubicación se detuvo</string>
+    <string name="gps_problem_clock">Revisa la fecha y hora del teléfono</string>
     <string name="gps_action_review">Revisar</string>
     <string name="gps_action_enable">Activar</string>
+    <string name="gps_action_adjust">Ajustar</string>
     <string name="gps_action_resume">Reanudar</string>
 
     <!-- Asistente de permisos (§4.8 / §6.3) -->
