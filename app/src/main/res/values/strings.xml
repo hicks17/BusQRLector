@@ -1,3 +1,238 @@
 <resources>
     <string name="app_name">BusQRLector</string>
+
+    <!-- Comunes -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_understood">Entendido</string>
+    <string name="error_dialog_title">Ocurrió un error</string>
+
+    <string name="action_retry">Reintentar</string>
+    <string name="action_accept">Aceptar</string>
+    <string name="action_back">Regresar</string>
+    <string name="action_refresh">Actualizar</string>
+
+    <!-- Mis viajes -->
+    <string name="trips_title_today">Viajes de hoy</string>
+    <string name="trips_title_tomorrow">Viajes de mañana</string>
+    <string name="trips_title_date">Viajes del %1$s</string>
+    <string name="trips_chip_today">Hoy</string>
+    <string name="trips_chip_tomorrow">Mañana</string>
+    <string name="trips_chip_other_date">Otra fecha</string>
+    <string name="trips_pick_date">Elegir fecha</string>
+    <string name="trips_loading">Cargando viajes…</string>
+    <string name="trips_empty">No tienes viajes para esta fecha</string>
+    <string name="trips_empty_hint">Desliza hacia abajo para actualizar.</string>
+    <string name="trips_error_title">No se pudieron cargar los viajes</string>
+    <string name="stale_offline">Sin conexión — datos de %1$s</string>
+    <string name="stale_failed">No se pudo actualizar — datos de %1$s</string>
+    <string name="trip_number">Viaje #%1$d</string>
+    <string name="trip_number_from_date">Viaje #%1$d · del %2$s</string>
+    <string name="trip_route_unnamed">Ruta sin nombre</string>
+    <string name="trip_no_schedule">Sin horario</string>
+    <string name="trip_unconfirmed">Desconfirmado por monitoreo</string>
+    <string name="trip_unconfirmed_body">Monitoreo desconfirmó este viaje. No se puede volver a confirmar desde la app.</string>
+
+    <!-- Detalle del viaje -->
+    <string name="trip_detail_title">Viaje #%1$d</string>
+    <string name="trip_loading">Cargando viaje…</string>
+    <string name="trip_not_found_title">Este viaje ya no está disponible</string>
+    <string name="trip_not_found_body">Puede que monitoreo lo haya reasignado o cancelado. Regresa a tu lista de viajes.</string>
+    <string name="trip_map_description">Mapa del recorrido con %1$d paradas</string>
+    <string name="trip_stops_title">Paradas</string>
+    <string name="trip_stops_progress">%1$d de %2$d registradas</string>
+    <string name="trip_no_stops">Este viaje no tiene paradas en su trazo.</string>
+    <string name="stop_unnamed">Parada %1$d</string>
+    <string name="stop_estimated">Estimada %1$s</string>
+    <string name="stop_arrived">Llegada %1$s</string>
+    <string name="stop_registered">Registrada</string>
+    <string name="stop_pending">Pendiente</string>
+    <string name="summary_title">Resumen del viaje</string>
+    <string name="summary_passengers">Pasajeros reportados</string>
+    <string name="summary_stops">Paradas registradas</string>
+    <string name="summary_stops_value">%1$d de %2$d</string>
+    <string name="summary_km">Kilómetros</string>
+    <string name="summary_km_reported">%1$s km</string>
+    <string name="summary_km_estimated">%1$s km (estimado)</string>
+    <string name="summary_km_planned">%1$s km (planeados)</string>
+    <string name="summary_times">Recorrido</string>
+    <string name="summary_no_value">—</string>
+
+
+    <!-- Estatus (cuando el cambio se hizo en el celular y el servidor aún no manda su nombre) -->
+    <string name="status_scheduled">Programado</string>
+    <string name="status_confirmed">Confirmado</string>
+    <string name="status_to_start">En traslado al inicio</string>
+    <string name="status_in_progress">En curso</string>
+    <string name="status_finished">Terminado</string>
+    <string name="status_cancelled">Cancelado</string>
+    <string name="status_other">Otro estatus</string>
+
+    <!-- Acciones del viaje -->
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_start_route">Iniciar recorrido</string>
+    <string name="action_arrive_stop">Llegué a parada %1$d</string>
+    <string name="action_finish">Finalizar</string>
+    <string name="next_stop">Siguiente: %1$s</string>
+    <string name="next_stop_with_eta">Siguiente: %1$s · estimada %2$s</string>
+    <string name="trip_pending_sync">Pendiente de enviar</string>
+    <string name="trip_rejected_action">Una acción no se registró</string>
+    <string name="early_finish_title">¿Finalizar el viaje?</string>
+    <string name="early_finish_body">Aún hay paradas sin registrar, ¿finalizar?</string>
+    <string name="early_finish_confirm">Finalizar de todos modos</string>
+    <string name="finish_title">Finalizar viaje</string>
+    <string name="finish_passengers">Pasajeros</string>
+    <string name="finish_passengers_help">Obligatorio, entre 0 y 500</string>
+    <string name="finish_passengers_error">Escribe un número entre 0 y 500</string>
+    <string name="finish_km">Kilómetros</string>
+    <string name="finish_km_help">Opcional, entre 0 y 5000</string>
+    <string name="finish_km_error">Escribe un número entre 0 y 5000</string>
+    <string name="finish_confirm">Finalizar viaje</string>
+    <plurals name="finish_pending_stops">
+        <item quantity="one">Queda %1$d parada sin registrar.</item>
+        <item quantity="other">Quedan %1$d paradas sin registrar.</item>
+    </plurals>
+    <string name="rejected_confirm">No se pudo confirmar el viaje</string>
+    <string name="rejected_start_route">No se pudo iniciar el recorrido</string>
+    <string name="rejected_stop">No se pudo registrar la parada %1$d</string>
+    <string name="rejected_stop_unknown">No se pudo registrar la parada</string>
+    <string name="rejected_finish">No se pudo finalizar el viaje</string>
+    <string name="rejected_expired">Se descartó porque llevaba más de 7 días sin poder enviarse.</string>
+    <string name="rejected_default">El servidor no aceptó esta acción.</string>
+
+    <!-- Cerrar sesión -->
+    <plurals name="logout_pending_actions">
+        <item quantity="one">Hay %1$d dato sin enviar. Se intentará enviar antes de cerrar sesión; si no hay conexión se perderá.</item>
+        <item quantity="other">Hay %1$d datos sin enviar. Se intentarán enviar antes de cerrar sesión; si no hay conexión se perderán.</item>
+    </plurals>
+
+
+    <!-- Servicio de ubicación -->
+    <string name="channel_tracking_name">Ubicación del viaje</string>
+    <string name="channel_tracking_description">Aviso fijo mientras se comparte la ubicación de un viaje iniciado.</string>
+    <string name="channel_alerts_name">Avisos del viaje</string>
+    <string name="channel_alerts_description">Avisos que requieren tu atención, como reanudar el envío de ubicación.</string>
+    <string name="tracking_notification_title">Transporte</string>
+    <string name="tracking_notification_text">Compartiendo ubicación del viaje #%1$d</string>
+    <string name="tracking_notification_text_generic">Compartiendo ubicación del viaje</string>
+    <string name="resume_notification_title">Ubicación en pausa</string>
+    <string name="resume_notification_text">Toca para reanudar el envío de ubicación del viaje #%1$d.</string>
+
+    <!-- Indicador del GPS (§4.9) -->
+    <string name="gps_sending">Enviando ubicación</string>
+    <plurals name="gps_queued">
+        <item quantity="one">Sin red — %1$d punto en cola</item>
+        <item quantity="other">Sin red — %1$d puntos en cola</item>
+    </plurals>
+    <string name="gps_paused">Ubicación en pausa (sin viaje activo)</string>
+    <string name="gps_problem_location">Falta permiso de ubicación precisa</string>
+    <string name="gps_problem_gps_off">GPS apagado</string>
+    <string name="gps_problem_background">Falta permiso de ubicación todo el tiempo</string>
+    <string name="gps_problem_notifications">Notificaciones desactivadas</string>
+    <string name="gps_problem_battery">Ahorro de batería activo</string>
+    <string name="gps_problem_service">El envío de ubicación se detuvo</string>
+    <string name="gps_action_review">Revisar</string>
+    <string name="gps_action_enable">Activar</string>
+    <string name="gps_action_resume">Reanudar</string>
+
+    <!-- Asistente de permisos (§4.8 / §6.3) -->
+    <string name="action_close">Cerrar</string>
+    <string name="permissions_title">Permisos</string>
+    <string name="permission_allow">Permitir</string>
+    <string name="permission_later">Ahora no</string>
+    <string name="permission_notifications_title">Notificaciones</string>
+    <string name="permission_notifications_body">Durante tus viajes verás un aviso fijo que indica que se está compartiendo tu ubicación, y avisos si algo necesita tu atención.</string>
+    <string name="disclosure_title">Uso de tu ubicación</string>
+    <string name="disclosure_body">Gestión Transporte recopila la ubicación de este celular para que monitoreo vea dónde va la unidad y quede registrado el recorrido de tus viajes, incluso cuando la app está cerrada o no se está usando.
+
+La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Iniciar recorrido» hasta «Finalizar». La ve tu empresa y no se usa para publicidad.</string>
+    <string name="disclosure_accept">Aceptar</string>
+    <string name="disclosure_decline">No, gracias</string>
+    <string name="permission_location_title">Ubicación precisa</string>
+    <string name="permission_location_body">Elige «Mientras se usa la app» y deja activada la ubicación precisa. Con ubicación aproximada monitoreo no puede ver la unidad.</string>
+    <string name="permission_background_title">Ubicación todo el tiempo</string>
+    <string name="permission_background_body_settings">Para que el envío siga si el teléfono se reinicia a mitad de un viaje, en la siguiente pantalla elige «Permitir todo el tiempo».</string>
+    <string name="permission_background_body_dialog">Para que el envío siga si el teléfono se reinicia a mitad de un viaje, elige «Permitir todo el tiempo».</string>
+    <string name="permission_background_action">Continuar</string>
+    <string name="permission_battery_title">Ahorro de batería</string>
+    <string name="permission_battery_body">El ahorro de batería puede detener el envío de ubicación con la pantalla apagada. Permite que la app funcione sin restricciones.</string>
+    <string name="permission_battery_action">Quitar restricción</string>
+    <string name="permission_battery_guide_link">Ver guía para tu teléfono</string>
+    <string name="battery_guide_xiaomi">En Xiaomi, Redmi y POCO activa también «Inicio automático» y en «Ahorro de batería» elige «Sin restricciones».</string>
+    <string name="battery_guide_huawei">En Huawei y Honor, en «Inicio de apps» elige «Gestionar manualmente» y activa todas las opciones.</string>
+    <string name="battery_guide_samsung">En Samsung agrega la app a «Apps que nunca se suspenden» (Batería → Límites de uso en segundo plano).</string>
+    <string name="battery_guide_oppo">En Oppo, Realme, OnePlus y Vivo permite «Actividad en segundo plano» e «Inicio automático» para la app.</string>
+    <string name="battery_guide_motorola">En Motorola, en Batería de la app elige «Sin restricciones».</string>
+    <string name="battery_guide_other">Si tu teléfono tiene opciones propias de ahorro de energía, permite que la app funcione en segundo plano.</string>
+    <string name="permissions_summary_title">Revisión de permisos</string>
+    <string name="permissions_summary_body">Con todo en verde, la ubicación de tus viajes llega a monitoreo aunque la pantalla esté apagada.</string>
+    <string name="permission_row_notifications">Notificaciones</string>
+    <string name="permission_row_location">Ubicación precisa</string>
+    <string name="permission_row_background">Ubicación todo el tiempo</string>
+    <string name="permission_row_battery">Sin ahorro de batería</string>
+    <string name="permissions_disclosure_pending">Sin aceptar el uso de tu ubicación no se puede enviar a monitoreo.</string>
+    <string name="permission_granted">Concedido</string>
+    <string name="permission_missing">Falta</string>
+    <string name="permission_fix">Revisar</string>
+    <string name="permissions_done">Listo</string>
+
+    <!-- Finalizar: sugerencia de km por GPS -->
+    <string name="finish_km_gps_suggestion">Medido por GPS: %1$s km</string>
+    <string name="finish_km_use_gps">Usar</string>
+
+    <!-- Pasajeros a bordo (función heredada, sin endpoint todavía) -->
+    <string name="passengers_on_board">Pasajeros abordo</string>
+    <string name="passengers_scan_qr">Escanear QR</string>
+    <string name="passengers_manual">Registro sin QR</string>
+    <string name="passengers_descend">Registrar descenso</string>
+    <string name="passengers_registering">Registrando pasajero sin QR</string>
+    <string name="passengers_registered">Pasajero registrado correctamente</string>
+    <string name="passengers_descending">Registrando descenso</string>
+    <string name="passengers_descended">Descenso registrado correctamente</string>
+    <string name="passengers_error_title">Error de servicio</string>
+    <string name="passengers_success_title">Operación exitosa</string>
+
+    <!-- Errores genéricos (si el servidor manda "message", se muestra ese) -->
+    <string name="error_no_connection">Sin conexión. Revisa tu red e intenta de nuevo.</string>
+    <string name="error_timeout">El servidor tardó demasiado en responder. Intenta de nuevo.</string>
+    <string name="error_server">El servidor tuvo un problema. Intenta de nuevo en unos minutos.</string>
+    <string name="error_invalid_response">El servidor respondió algo inesperado. Intenta de nuevo.</string>
+    <string name="error_storage">No se pudieron guardar los datos en el celular. Intenta de nuevo.</string>
+    <string name="error_unexpected">Ocurrió un error inesperado. Intenta de nuevo.</string>
+
+    <!-- Login -->
+    <string name="login_brand">QRide</string>
+    <string name="login_title">Inicia sesión</string>
+    <string name="login_employee_number">Número de empleado</string>
+    <string name="login_employee_number_placeholder">MTY-OP01</string>
+    <string name="login_pin">PIN</string>
+    <string name="login_show_pin">Mostrar PIN</string>
+    <string name="login_hide_pin">Ocultar PIN</string>
+    <string name="login_company_number">Número de empresa</string>
+    <string name="login_submit">Entrar</string>
+    <string name="login_session_closed_title">Tu sesión se cerró</string>
+    <string name="login_session_closed_default">Vuelve a iniciar sesión para continuar.</string>
+    <string name="login_server_label">Servidor: %1$s</string>
+    <string name="login_server_settings">Cambiar servidor</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_no_password">¿No tienes una contraseña?</string>
+    <string name="login_create_password">Crear contraseña</string>
+
+    <!-- Servidor (solo builds de desarrollo) -->
+    <string name="server_dialog_title">Servidor de desarrollo</string>
+    <string name="server_dialog_body">URL base de la API, sin /app. Emulador: http://10.0.2.2:8020 · Celular: IP de la computadora en la red local.</string>
+    <string name="server_dialog_field">URL del servidor</string>
+    <string name="server_dialog_invalid">Escribe una URL válida que empiece con http:// o https://</string>
+    <string name="server_dialog_save">Guardar</string>
+    <string name="server_dialog_reset">Usar la del build</string>
+
+    <!-- Recuperación por OTP (función heredada, sin endpoint todavía) -->
+    <string name="otp_send_title">Recuperar contraseña</string>
+    <string name="otp_send_body">Ingresa tu número de celular y te enviaremos un código de verificación por WhatsApp.</string>
+    <string name="otp_phone">Número de celular</string>
+    <string name="otp_send">Enviar</string>
+    <string name="otp_verify_title">Verifica tu código</string>
+    <string name="otp_verify_body">Ingresa el código de 4 dígitos que enviamos a tu WhatsApp.</string>
+    <string name="otp_code">Código de verificación</string>
+    <string name="otp_verify">Validar</string>
+    <string name="otp_password_sent">Se ha mandado la contraseña a tu celular</string>
 </resources>

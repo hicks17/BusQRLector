@@ -3,16 +3,24 @@ package jsapps.qr.lector.presentation.components
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import jsapps.qr.lector.domain.usecases.session.LogoutUseCase
+import jsapps.qr.lector.feature.profile.domain.LogoutUseCase
+import jsapps.qr.lector.feature.profile.domain.ObservePendingDataCountUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AppDrawerViewModel @Inject constructor(
-    private val logoutUseCase: LogoutUseCase
+    private val logout: LogoutUseCase,
+    observePendingDataCount: ObservePendingDataCountUseCase,
 ) : ViewModel() {
+
+    val pendingActions: StateFlow<Int> = observePendingDataCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _showLogoutDialog = MutableStateFlow(false)
     val showLogoutDialog = _showLogoutDialog.asStateFlow()
@@ -32,7 +40,7 @@ class AppDrawerViewModel @Inject constructor(
     fun confirmLogout(onLoggedOut: () -> Unit) {
         viewModelScope.launch {
             _isLoggingOut.value = true
-            logoutUseCase()
+            logout(hasPendingData = pendingActions.value > 0)
             _isLoggingOut.value = false
             _showLogoutDialog.value = false
             onLoggedOut()

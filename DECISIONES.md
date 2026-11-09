@@ -1,0 +1,115 @@
+# Decisiones — App Android del operador
+
+Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERADOR-API.md` →
+`APP-OPERADOR-NATIVA.md` → "Decisiones tomadas" del prompt. Lo que no cubren queda aquí.
+
+## Respuestas de la fase 0
+
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Funciones sin endpoint (QR, Firestore, pasajeros +/–, Registros, Directorio, Tickets, Crear contraseña, OTP, versión) | **Se quedan como están**; se conectarán en versiones futuras. Siguen usando su Retrofit propio (`@Named("legacy")`, `apiUrl` de local.properties) y sus mocks. |
+| 2 | Rango del DatePicker | 7 días atrás a 7 días adelante (fase 2). |
+| 3 | Llamar a monitoreo | Todavía no hay número: el botón no se implementa por ahora. |
+| 4 | Versiones de Compose | Las más recientes compatibles con el toolchain actual (ver abajo). |
+| 5 | Estructura de paquetes | Código nuevo en `core/*` y `feature/*`; las pantallas que se complementan se mueven a su feature cuando se tocan (login en fase 1). Lo heredado se queda en `data/ domain/ presentation/`. |
+| 6 | Identidad de la app | Sin cambios: `jsapps.qr.lector`, "BusQRLector", título "QRide". |
+| — | minSdk | 26 (Android 8.0). Lint no reporta `NewApi`. El color dinámico solo se usa en Android 12+. |
+| — | Socket.IO / FCM | Socket.IO en fase 5 dentro del servicio; FCM fuera de v1 (no se manda `push_token`). |
+| — | URL de producción | Placeholder `https://servidor.invalid/` hasta la fase 7. |
+
+## Versiones
+
+- **Compose BOM 2026.06.01** (Compose 1.11.4, Material 3 **1.4.0 estable**), Navigation 3 **1.2.1**, lifecycle **2.10.0**
+  (incluye `lifecycle-viewmodel-navigation3`), DataStore 1.3.0, kotlinx-serialization 1.9.0.
+- Compose 1.12 (BOM 2026.08.00+) y lifecycle 2.11 exigen **AGP 9.1 y compileSdk 37**; el proyecto usa AGP 8.13.2 y
+  compileSdk 36, y Android Studio 2025.2 no soporta AGP 9.1. Se queda en la última versión compatible hasta decidir esa
+  migración.
+- Se quitó Material 3 `1.5.0-alpha15`; el escáner QR usaba `CircularWavyProgressIndicator` (solo existe en la alfa) y
+  ahora usa `CircularProgressIndicator`.
+- Se quitaron dependencias sin uso: `adaptive-navigation3` (alfa), `play-services-maps` (el mapa es MapLibre), el plugin
+  kapt y los alias duplicados de `navigation3`.
+
+## Configuración (local.properties)
+
+| Clave | Uso | Si falta |
+|---|---|---|
+| `BASE_URL_DEV` | URL base del flavor `dev`, **sin `/app`** | `http://10.0.2.2:8020/` (emulador) |
+| `BASE_URL_PROD` | URL base del flavor `prod` | `https://servidor.invalid/` |
+| `MAP_STYLE_URL` | Estilo de MapLibre | OpenFreeMap `liberty` |
+| `apiUrl`, `storeUrl`, `appVersion` | Solo funciones heredadas | valores previos |
+
+- `MAPS_API_KEY` no se usa: MapLibre + OpenFreeMap no necesitan llave. Se cambió por `MAP_STYLE_URL`.
+- En `dev`, la URL que se escriba en el diálogo del login (ícono de servidor) tiene prioridad sobre la de BuildConfig.
+  Solo se puede cambiar sin sesión, porque el token pertenece al servidor donde se obtuvo.
+- No se usa `applicationIdSuffix` en dev: `google-services.json` solo tiene el cliente `jsapps.qr.lector`.
+
+## Red y errores
+
+- El servidor no envuelve respuestas. Todo pasa por `ApiCaller` → `AppResult<T>` / `DataError`; ningún DTO, Retrofit u
+  OkHttp sale de la capa de datos.
+- `DataError.Server` conserva `httpStatus`, `code` (enum de los códigos documentados), `rawCode` y el `message` del
+  servidor. La UI **siempre** muestra el `message` cuando existe; solo usa textos propios para sin red, timeout,
+  respuesta inválida o 5xx sin mensaje.
+- `Json { explicitNulls = false }`: los campos null se **omiten**. El servidor acepta campos ausentes, pero responde 400 si
+  recibe `null` en latido, eventos (`fecha`/`lat`/`lng`), incidencias y `finalizar.km` (sus esquemas zod son `.optional()`
+  sin `.nullable()`).
+- **401 global**: `SIN_TOKEN`, `TOKEN_INVALIDO` y `SESION_CERRADA` en cualquier llamada cierran la sesión y la app vuelve al
+  login mostrando el `message`. Solo cierra la sesión si el token de esa petición es el token actual (una respuesta vieja
+  no tumba un login nuevo). El login (`CREDENCIALES_INVALIDAS`) y el logout no disparan este cierre.
+- `SessionManager.end()` corre en `NonCancellable`: la limpieza no se corta cuando la pantalla que la pidió se destruye.
+  Cada fase registra su limpieza con un `SessionEndListener` (`@IntoSet`).
+- Logs de OkHttp solo en debug y en nivel `BASIC`, con `Authorization` redactado. Nunca `BODY`: el login lleva el PIN y la
+  respuesta el token.
+- Timeouts: conexión 15 s, lectura/escritura 30 s, total 60 s (lotes de 500 puntos en redes lentas).
+- Cleartext: `prod` solo HTTPS; `dev` permite HTTP (network security config por flavor).
+
+## Sesión y almacenamiento
+
+- Token, operador, `dispositivo_id`, `config` y `device_id` en **DataStore cifrado con AES-256-GCM** y llave en
+  AndroidKeyStore (`KeystoreCipher`). No se usa EncryptedSharedPreferences (deprecado). El PIN no se guarda.
+- Si la llave del Keystore se pierde o el archivo se daña, el almacén se reinicia (hay que volver a iniciar sesión y se
+  genera otro `device_id`).
+- `device_id`: UUID v4 generado una vez por instalación; sobrevive al logout.
+- `allowBackup=false` y reglas de respaldo que excluyen todo: la llave no viaja con el respaldo, el `device_id` es por
+  instalación y las colas sin enviar no deben aparecer en otro celular.
+- Si el servidor omite algún campo de `config`, se usan los valores documentados (500, 50, 10, 60, 15, 60).
+- La tabla heredada `userData` (Room) se eliminó en la fase 2: guardaba la sesión de prueba con el jwt en claro y nada más la usaba.
+
+## Login
+
+- Número de empleado: se guarda en mayúsculas, sin espacios, máx. 20. PIN: solo dígitos, 4–100 (límites del esquema del
+  servidor).
+- `EMPRESA_REQUERIDA`: se muestra el `message` del servidor y aparece el campo "Número de empresa"; el reintento manda
+  `empresa_id`. Si cambia el número de empleado, el campo desaparece.
+- Navegación: la raíz sigue al estado de sesión (login → app, logout/401 → login). "Crear contraseña" (heredado) ya no
+  entra a la app sin sesión: regresa al login.
+- Se agregó `rememberViewModelStoreNavEntryDecorator()`: antes todos los ViewModels vivían lo mismo que la Activity.
+
+## Zona horaria
+
+- El servidor convierte las fechas con la zona de la sesión de PostgreSQL (`current_setting('TimeZone')`) y calcula "hoy"
+  con `TZ_EMPRESA` (por defecto `America/Mexico_City`); no usa `empresas.zona_horaria`. Hoy la base y las dos empresas
+  demo están en `America/Mexico_City`.
+- **Supuesto**: producción corre con la misma zona. La app usa la constante `ServerTime.ZONE`.
+
+## Hallazgos del servidor no documentados
+
+- `POST /app/login` puede responder **402 `SUSCRIPCION_SUSPENDIDA`** y **409 `LIMITE_PLAN`** (`AppOperadorController.login`).
+  No están en APP-OPERADOR-API.md. La app no los tipa (quedan como `ApiErrorCode.UNKNOWN` con `rawCode`) y muestra su
+  `message`. Conviene agregarlos al contrato.
+- El `message` de `EMPRESA_REQUERIDA` ("…; manda empresa_id") está pensado para desarrolladores; se muestra tal cual por
+  la regla de mostrar siempre el `message`. Sugerencia para el back: redactarlo para el operador.
+- `GET /app/yo` no es nulo en `empresa`, pero el DTO lo acepta como opcional para no fallar si llegara null.
+
+## Pendientes
+
+- Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
+- Teléfono de "Llamar a monitoreo" (sin número por ahora).
+- Probar en dispositivos reales el reinicio del servicio tras reiniciar el teléfono (Android 14–16) y anotar en qué casos
+  hace falta la notificación de "reanudar".
+- **URL de producción** (`BASE_URL_PROD`): sin ella no se arma el release de prod.
+- Llave de subida y alta en Play Console con sus declaraciones (README → "Release").
+- Probar el APK de release (R8) en un teléfono antes de subirlo.
+- Llenar `docs/CHECKLIST-CAMPO.md` en los teléfonos de la flota.
+- Confirmar si "Probar conexión" fuera de turno debe incluir ubicación (hoy no; ver fase 5).
+- Medir en campo "Probar conexión" por canal (latido ≤ 60 s, socket 1–2 s) y el consumo de datos del socket.

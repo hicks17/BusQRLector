@@ -14,5 +14,5 @@ object AppConfigModule {
     @Provides
     @Singleton
     @Named("base_url")
-    fun provideBaseUrl(): String = BuildConfig.BASE_URL
+    fun provideBaseUrl(): String = BuildConfig.LEGACY_BASE_URL
 }

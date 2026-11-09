@@ -12,8 +12,9 @@ data object SignInScreen: Parcelable
 @Parcelize
 data object MainTabScreen : Parcelable // Nueva ruta para el contenedor de Tabs
 
+/** Perfil / Sesión (§4.7); antes "Inicio". */
 @Parcelize
-data object HomeScreen : Parcelable
+data object ProfileScreen : Parcelable
 
 @Parcelize
 data object QRReaderScreen : Parcelable
@@ -29,7 +30,7 @@ data object RegistersScreen : Parcelable
 data object ServicesScreen : Parcelable
 
 @Parcelize
-data class ServiceDetailScreen(val serviceId: Int) : Parcelable
+data class ServiceDetailScreen(val tripId: Long) : Parcelable
 
 @Parcelize
 data object SettingsScreen : Parcelable
@@ -39,3 +40,15 @@ data object FuelTicketsScreen : Parcelable
 
 @Parcelize
 data object DirectoryScreen : Parcelable
+
+/** Asistente de permisos (§4.8 / §6.3): tras el primer login y desde el indicador rojo del GPS. */
+@Parcelize
+data object PermissionsScreen : Parcelable
+
+/** Notas del viaje (§4.5). */
+@Parcelize
+data class TripNoteScreen(val tripId: Long) : Parcelable
+
+/** Incidencias del viaje (§4.6). */
+@Parcelize
+data class TripIncidentScreen(val tripId: Long) : Parcelable

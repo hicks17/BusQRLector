@@ -1,14 +1,16 @@
 package jsapps.qr.lector.presentation.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,9 +21,11 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import jsapps.qr.lector.presentation.components.AppDrawerContent
 import jsapps.qr.lector.presentation.screens.directory.DirectoryScreen
-import jsapps.qr.lector.presentation.screens.home.HomeScreen
+import androidx.compose.ui.res.stringResource
+import jsapps.qr.lector.R
+import jsapps.qr.lector.feature.profile.presentation.ProfileScreen
 import jsapps.qr.lector.presentation.screens.RegisterLogScreen
-import jsapps.qr.lector.presentation.screens.services.ServicesScreen
+import jsapps.qr.lector.feature.trips.presentation.list.ServicesScreen
 import jsapps.qr.lector.presentation.screens.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -31,23 +35,24 @@ data class MenuItem(
     val icon: @Composable () -> Unit
 
 )
-private enum class Tab(val title: String, val root: Any) {
-    HOME("Inicio", HomeScreen),
-    SERVICES("Servicios", ServicesScreen),
-    REGISTERS("Registros", RegistersScreen)
+/** Orden de la barra inferior. Abre en Servicios: después del login el operador ve sus viajes del día (§3). */
+private enum class Tab(@param:StringRes val title: Int, val root: Any) {
+    SERVICES(R.string.tab_trips, ServicesScreen),
+    REGISTERS(R.string.tab_registers, RegistersScreen),
+    PROFILE(R.string.tab_profile, ProfileScreen),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.HOME) }
+fun MainTabScreen(goToDetailScreen: (Long) -> Unit, goToPermissions: () -> Unit) {
+    var selectedTab by rememberSaveable { mutableStateOf(Tab.SERVICES) }
 
-    val homeBackStack = rememberSaveable { mutableStateListOf<Any>(HomeScreen) }
+    val profileBackStack = rememberSaveable { mutableStateListOf<Any>(ProfileScreen) }
     val servicesBackStack = rememberSaveable { mutableStateListOf<Any>(ServicesScreen) }
     val registersBackStack = rememberSaveable { mutableStateListOf<Any>(RegistersScreen) }
 
     fun backStackOf(tab: Tab) = when (tab) {
-        Tab.HOME -> homeBackStack
+        Tab.PROFILE -> profileBackStack
         Tab.SERVICES -> servicesBackStack
         Tab.REGISTERS -> registersBackStack
     }
@@ -68,11 +73,11 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    BackHandler(enabled = currentBackStack.size > 1 || selectedTab != Tab.HOME) {
+    BackHandler(enabled = currentBackStack.size > 1 || selectedTab != Tab.SERVICES) {
         if (currentBackStack.size > 1) {
             currentBackStack.removeAt(currentBackStack.size - 1)
         } else {
-            selectedTab = Tab.HOME
+            selectedTab = Tab.SERVICES
         }
     }
 
@@ -86,7 +91,6 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
                 },
                 onLoggedOut = {
                     scope.launch { drawerState.close() }
-                    onLogout()
                 }
             )
         }
@@ -97,35 +101,26 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
                     title = {
                         // Título dinámico: si hay algo apilado sobre la raíz del tab,
                         // podrías mostrar el título de esa pantalla en vez del tab.
-                        Text(selectedTab.title)
+                        Text(stringResource(selectedTab.title))
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Abrir menú")
+                            Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.menu_open))
                         }
                     }
                 )
             },
             bottomBar = {
                 NavigationBar {
-                    NavigationBarItem(
-                        selected = selectedTab == Tab.HOME,
-                        onClick = { onTabSelected(Tab.HOME) },
-                        icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
-                        label = { Text("Inicio") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == Tab.SERVICES,
-                        onClick = { onTabSelected(Tab.SERVICES) },
-                        icon = { Icon(Icons.Default.DirectionsBus, contentDescription = "Servicios") },
-                        label = { Text("Servicios") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == Tab.REGISTERS,
-                        onClick = { onTabSelected(Tab.REGISTERS) },
-                        icon = { Icon(Icons.Default.History, contentDescription = "Registros") },
-                        label = { Text("Registros") }
-                    )
+                    Tab.entries.forEach { tab ->
+                        val label = stringResource(tab.title)
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { onTabSelected(tab) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
         ) { innerPadding ->
@@ -135,15 +130,17 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
                 onBack = { if (currentBackStack.size > 1) currentBackStack.removeAt(currentBackStack.size - 1) },
                 entryProvider = { key ->
                     when (key) {
-                        is HomeScreen -> NavEntry(key) { HomeScreen(hiltViewModel()) }
+                        is ProfileScreen -> NavEntry(key) {
+                            ProfileScreen(viewModel = hiltViewModel(), onOpenPermissions = goToPermissions)
+                        }
                         is ServicesScreen -> NavEntry(key) {
-                            ServicesScreen(hiltViewModel()) { goToDetailScreen(it) }
+                            ServicesScreen(hiltViewModel(), goToDetail = goToDetailScreen, onOpenPermissions = goToPermissions)
                         }
                         is RegistersScreen -> NavEntry(key) { RegisterLogScreen() }
                         is SettingsScreen -> NavEntry(key) { SettingsScreen() }
                         is FuelTicketsScreen -> NavEntry(key) {
                             Box(modifier = Modifier.fillMaxSize(),contentAlignment = Alignment.Center) {
-                                Text("Tickets de combustible")
+                                Text(stringResource(R.string.menu_fuel_tickets))
                             }
                         }
                         is DirectoryScreen -> NavEntry(key) { DirectoryScreen() }
@@ -154,3 +151,10 @@ fun MainTabScreen(goToDetailScreen: (Int) -> Unit, onLogout: () -> Unit) {
         }
     }
 }
+
+private val Tab.icon: ImageVector
+    get() = when (this) {
+        Tab.SERVICES -> Icons.Default.DirectionsBus
+        Tab.REGISTERS -> Icons.Default.History
+        Tab.PROFILE -> Icons.Default.Person
+    }

@@ -1,5 +1,9 @@
 package jsapps.qr.lector.presentation.components
 
+import jsapps.qr.lector.R
+import jsapps.qr.lector.presentation.theme.extendedColors
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
@@ -27,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,7 +39,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun LoadingDialog(
-    text: String = "Cargando...",
+    text: String = stringResource(R.string.dialog_loading),
     onDismissRequest: () -> Unit = {} // normalmente no se debe poder cerrar
 ) {
     Dialog(
@@ -48,7 +50,7 @@ fun LoadingDialog(
         )
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
@@ -70,10 +72,10 @@ fun LoadingDialog(
 
 @Composable
 fun ErrorDialog(
-    title: String = "Ocurrió un error",
+    title: String = stringResource(R.string.error_dialog_title),
     message: String,
     onDismiss: () -> Unit,
-    confirmButtonText: String = "Entendido"
+    confirmButtonText: String = stringResource(R.string.action_understood)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,10 +98,10 @@ fun ErrorDialog(
 
 @Composable
 fun SuccessDialog(
-    title: String = "¡Listo!",
+    title: String = stringResource(R.string.dialog_success_title),
     message: String,
     onDismiss: () -> Unit,
-    confirmButtonText: String? = "Aceptar",
+    confirmButtonText: String? = stringResource(R.string.action_accept),
     autoDismissMillis: Long? = null
 ) {
     if (autoDismissMillis != null) {
@@ -115,7 +117,7 @@ fun SuccessDialog(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
-                tint = Color(0xFF2E7D32) // puedes mapearlo a un color custom del theme
+                tint = MaterialTheme.extendedColors.success
             )
         },
         title = { Text(title, textAlign = TextAlign.Center,
@@ -134,6 +136,7 @@ fun SuccessDialog(
 @Composable
 fun LogoutConfirmDialog(
     isLoading: Boolean = false,
+    pendingActions: Int = 0,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -146,8 +149,18 @@ fun LogoutConfirmDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = { Text("Cerrar sesión") },
-        text = { Text("¿Estás seguro de que deseas cerrar sesión?") },
+        title = { Text(stringResource(R.string.profile_logout)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.logout_confirm_body))
+                if (pendingActions > 0) {
+                    Text(
+                        text = pluralStringResource(R.plurals.logout_pending_actions, pendingActions, pendingActions),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
         confirmButton = {
             Button(
                 onClick = onConfirm,
@@ -164,13 +177,13 @@ fun LogoutConfirmDialog(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Cerrar sesión")
+                    Text(stringResource(R.string.profile_logout))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isLoading) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -178,7 +191,7 @@ fun LogoutConfirmDialog(
 
 @Composable
 fun UpdateRequiredDialog(
-    message: String = "Hay una nueva versión disponible. Debes actualizar para continuar.",
+    message: String = stringResource(R.string.update_required_body),
     onUpdateClick: () -> Unit
 ) {
     Dialog(
@@ -189,7 +202,7 @@ fun UpdateRequiredDialog(
         )
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
@@ -205,7 +218,7 @@ fun UpdateRequiredDialog(
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Actualización requerida",
+                    text = stringResource(R.string.update_required_title),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Spacer(Modifier.height(8.dp))
@@ -219,7 +232,7 @@ fun UpdateRequiredDialog(
                     onClick = onUpdateClick,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Actualizar ahora")
+                    Text(stringResource(R.string.update_required_action))
                 }
             }
         }
