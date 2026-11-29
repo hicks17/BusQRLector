@@ -5,6 +5,7 @@ import java.time.LocalDate
 /** Fechas que se pueden consultar en "Mis viajes": de 7 días atrás a 7 adelante (DECISIONES.md). */
 data class TripDateRange(val today: LocalDate) {
 
+    val yesterday: LocalDate get() = today.minusDays(1)
     val tomorrow: LocalDate get() = today.plusDays(1)
     val first: LocalDate get() = today.minusDays(DAYS_BACK)
     val last: LocalDate get() = today.plusDays(DAYS_AHEAD)

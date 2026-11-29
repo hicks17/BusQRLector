@@ -17,9 +17,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Enciende el servicio cuando hay algún viaje iniciado y lo apaga cuando no queda ninguno (§6.1). La decisión usa el estado
- * efectivo, así que "Iniciar recorrido" y "Finalizar" sin red también lo encienden y apagan. Si el sistema no deja iniciar
- * en segundo plano, se reintenta al volver la app a primer plano.
+ * Enciende el servicio cuando hay algún viaje iniciado (§6.1). La decisión usa el estado efectivo, así que "Iniciar
+ * recorrido" sin red también lo enciende. Si el sistema no deja iniciar en segundo plano, se reintenta al volver la app a
+ * primer plano.
+ *
+ * No lo apaga desde fuera: `stopService` entre `startForegroundService` y el `startForeground` del servicio hace que el
+ * sistema cierre la app (`ForegroundServiceDidNotStartInTimeException`). El servicio observa los mismos viajes y se
+ * detiene solo cuando ya no queda ninguno, siempre después de haber pasado a primer plano.
  */
 @Singleton
 class TrackingCoordinator @Inject constructor(
@@ -37,7 +41,7 @@ class TrackingCoordinator @Inject constructor(
             tripRepository.observeActiveTrips()
                 .map { it.isNotEmpty() }
                 .distinctUntilChanged()
-                .collect { active -> if (active) ensureRunning() else stop() }
+                .collect { active -> if (active) ensureRunning() }
         }
     }
 
@@ -61,10 +65,6 @@ class TrackingCoordinator @Inject constructor(
             Log.w(TAG, "No se pudo iniciar el servicio: sin permiso")
             false
         }
-    }
-
-    fun stop() {
-        context.stopService(Intent(context, LocationTrackingService::class.java))
     }
 
     private companion object {

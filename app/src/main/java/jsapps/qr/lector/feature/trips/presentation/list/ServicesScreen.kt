@@ -1,5 +1,7 @@
 package jsapps.qr.lector.feature.trips.presentation.list
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -33,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -46,6 +50,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -53,7 +59,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jsapps.qr.lector.R
 import jsapps.qr.lector.core.common.DataError
 import jsapps.qr.lector.core.ui.toUiText
-import jsapps.qr.lector.feature.location.presentation.status.GpsStatusBar
 import jsapps.qr.lector.feature.trips.domain.Trip
 import jsapps.qr.lector.feature.trips.domain.TripDateRange
 import jsapps.qr.lector.feature.trips.presentation.components.PendingSyncNote
@@ -64,12 +69,9 @@ import jsapps.qr.lector.feature.trips.presentation.components.TripStatusChip
 import java.time.LocalDate
 
 @Composable
-fun ServicesScreen(servicesVM: ServicesViewModel, goToDetail: (Long) -> Unit, onOpenPermissions: () -> Unit) {
+fun ServicesScreen(servicesVM: ServicesViewModel, goToDetail: (Long) -> Unit) {
     val state by servicesVM.uiState.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.fillMaxSize()) {
-        GpsStatusBar(onOpenPermissions = onOpenPermissions)
-        ServicesContent(state = state, actions = servicesVM, onOpenTrip = goToDetail)
-    }
+    ServicesContent(state = state, actions = servicesVM, onOpenTrip = goToDetail)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +86,7 @@ fun ServicesContent(
         DateHeader(state = state, actions = actions)
 
         PullToRefreshBox(
-            isRefreshing = state.isRefreshing && !state.isInitialLoading,
+            isRefreshing = state.showPullIndicator,
             onRefresh = actions::onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -129,13 +131,14 @@ private fun DateHeader(state: ServicesScreenState, actions: ServicesActions) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = when {
                 state.isToday -> stringResource(R.string.trips_title_today)
                 state.isTomorrow -> stringResource(R.string.trips_title_tomorrow)
+                state.isYesterday -> stringResource(R.string.trips_title_yesterday)
                 else -> stringResource(R.string.trips_title_date, TripFormat.dayMonth(state.selectedDate))
             },
             style = MaterialTheme.typography.headlineSmall,
@@ -148,7 +151,15 @@ private fun DateHeader(state: ServicesScreenState, actions: ServicesActions) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = state.isYesterday,
+                onClick = actions::onSelectYesterday,
+                label = { Text(stringResource(R.string.trips_chip_yesterday)) },
+            )
             FilterChip(
                 selected = state.isToday,
                 onClick = actions::onSelectToday,
@@ -163,8 +174,11 @@ private fun DateHeader(state: ServicesScreenState, actions: ServicesActions) {
                 onClick = actions::onOpenDatePicker,
                 label = {
                     Text(
-                        if (state.isToday || state.isTomorrow) stringResource(R.string.trips_chip_other_date)
-                        else TripFormat.shortDate(state.selectedDate)
+                        if (state.isYesterday || state.isToday || state.isTomorrow) {
+                            stringResource(R.string.trips_chip_other_date)
+                        } else {
+                            TripFormat.shortDate(state.selectedDate)
+                        }
                     )
                 },
                 leadingIcon = {
@@ -198,18 +212,19 @@ private fun TripCard(trip: Trip, selectedDate: LocalDate, onClick: () -> Unit) {
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = if (trip.date == selectedDate) {
-                        stringResource(R.string.trip_number, trip.id)
-                    } else {
-                        stringResource(R.string.trip_number_from_date, trip.id, TripFormat.shortDate(trip.date))
-                    },
-                    style = typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                )
+                TripIdChip(tripId = trip.id)
+                // Viaje de otro día que sigue activo (la consulta de hoy incluye los de ayer sin terminar).
+                if (trip.date != selectedDate) {
+                    Text(
+                        text = stringResource(R.string.trip_from_date, TripFormat.shortDate(trip.date)),
+                        style = typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
                 TripStatusChip(status = trip.status, label = trip.statusName)
             }
 
@@ -224,11 +239,15 @@ private fun TripCard(trip: Trip, selectedDate: LocalDate, onClick: () -> Unit) {
                 Text(text = it, style = typography.bodyMedium, color = colors.onSurfaceVariant)
             }
 
-            InfoRow(
-                icon = Icons.Default.AccessTime,
-                text = TripFormat.schedule(trip.scheduledStart, trip.scheduledEnd) ?: stringResource(R.string.trip_no_schedule),
-            )
-            TripFormat.unit(trip.unitName, trip.plates)?.let { InfoRow(icon = Icons.Default.DirectionsBus, text = it) }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                InfoRow(
+                    icon = Icons.Default.AccessTime,
+                    text = TripFormat.schedule(trip.scheduledStart, trip.scheduledEnd)
+                        ?: stringResource(R.string.trip_no_schedule),
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                TripFormat.unit(trip.unitName, trip.plates)?.let { InfoRow(icon = Icons.Default.DirectionsBus, text = it) }
+            }
 
             if (trip.rejectedActions > 0) RejectedActionNote()
             if (trip.pendingActions > 0) PendingSyncNote()
@@ -253,7 +272,33 @@ private fun InfoRow(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(modifier = Modifier.width(8.dp))
-        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Si no cabe junto al horario, la unidad se corta en lugar de empujarlo.
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Número del viaje en un chip delineado; no es un control, así que no recibe toques. */
+@Composable
+private fun TripIdChip(tripId: Long) {
+    val description = stringResource(R.string.trip_number, tripId)
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Text(
+            text = stringResource(R.string.trip_id_chip, tripId),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 

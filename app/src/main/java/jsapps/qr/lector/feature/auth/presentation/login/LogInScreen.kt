@@ -1,23 +1,30 @@
 package jsapps.qr.lector.feature.auth.presentation.login
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,8 +57,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,23 +102,26 @@ fun LogInContent(
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .safeDrawingPadding()
-            .imePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-        ) {
-            LoginForm(state = state, actions = actions, onCreatePassword = onCreatePassword)
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Image(
+            painter = painterResource(R.drawable.login_background),
+            contentDescription = null,
+            contentScale = ContentScale.FillHeight,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Marca arriba y formulario abajo; con el teclado o letra grande, todo se desplaza junto.
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                LoginBrand()
+                LoginPanel { LoginForm(state = state, actions = actions, onCreatePassword = onCreatePassword) }
+            }
         }
 
         if (state.canChangeServerUrl) {
@@ -115,9 +130,14 @@ fun LogInContent(
                 enabled = !state.isLoading,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .safeDrawingPadding()
                     .padding(4.dp)
             ) {
-                Icon(Icons.Outlined.Dns, contentDescription = stringResource(R.string.login_server_settings))
+                Icon(
+                    Icons.Outlined.Dns,
+                    contentDescription = stringResource(R.string.login_server_settings),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -169,6 +189,63 @@ fun LogInContent(
     }
 }
 
+/** Marca y eslogan sobre un velo del color de fondo, para que se lean con cualquier imagen. */
+@Composable
+private fun LoginBrand() {
+    val surface = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0.8f), surface.copy(alpha = 0.5f), surface.copy(alpha = 0f))))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(start = 24.dp, top = 40.dp, end = 24.dp, bottom = 48.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.login_brand),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.login_slogan),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+/**
+ * Panel inferior: un velo suave del color de fondo que nunca llega a opaco, para que la imagen se siga viendo detrás del
+ * formulario. Como no se sabe qué imagen habrá, los textos sueltos van en `onSurface`, que es el que más contrasta.
+ */
+@Composable
+private fun LoginPanel(content: @Composable ColumnScope.() -> Unit) {
+    val surface = MaterialTheme.colorScheme.surface
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawWithCache {
+                val formStart = (PanelFade.toPx() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val scrim = Brush.verticalGradient(
+                    0f to surface.copy(alpha = 0f),
+                    formStart to surface.copy(alpha = 0.5f),
+                    1f to surface.copy(alpha = 0.68f),
+                )
+                onDrawBehind { drawRect(scrim) }
+            }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(start = 24.dp, top = PanelFade, end = 24.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+private val PanelFade = 96.dp
+
 @Composable
 private fun LoginForm(
     state: LogInScreenState,
@@ -180,12 +257,11 @@ private fun LoginForm(
         .fillMaxWidth()
 
     Text(
-        stringResource(R.string.login_brand),
-        style = MaterialTheme.typography.headlineMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.semantics { heading() },
+        text = stringResource(R.string.login_title),
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = fieldModifier.semantics { heading() },
     )
-    Text(stringResource(R.string.login_title), color = MaterialTheme.colorScheme.onSurface)
 
     state.sessionNotice?.let { notice ->
         SessionClosedCard(notice = notice, modifier = fieldModifier)
@@ -238,7 +314,7 @@ private fun LoginForm(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             TextField(
@@ -255,16 +331,23 @@ private fun LoginForm(
         }
     }
 
-    TextButton(onClick = actions::openRecoveryDialog, enabled = !state.isLoading) {
+    TextButton(
+        onClick = actions::openRecoveryDialog,
+        enabled = !state.isLoading,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) {
         Text(stringResource(R.string.login_forgot_password))
     }
 
     Button(
         onClick = actions::onLogIn,
         enabled = state.canLogIn,
-        modifier = Modifier
-            .widthIn(min = 180.dp)
-            .heightIn(min = 48.dp)
+        modifier = fieldModifier.heightIn(min = 48.dp),
+        // El deshabilitado de M3 es casi transparente y se perdería sobre la imagen.
+        colors = ButtonDefaults.buttonColors(
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     ) {
         if (state.isLoading) {
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -275,12 +358,13 @@ private fun LoginForm(
         }
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 22.dp), thickness = 1.dp)
+
+    /*HorizontalDivider(modifier = fieldModifier.padding(vertical = 4.dp))
     Text(stringResource(R.string.login_no_password), color = MaterialTheme.colorScheme.onSurface)
     Button(
         onClick = onCreatePassword,
         enabled = !state.isLoading,
+        modifier = fieldModifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -293,9 +377,9 @@ private fun LoginForm(
         Text(
             text = stringResource(R.string.login_server_label, state.serverUrl),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurface
         )
-    }
+    }*/
 }
 
 @Composable

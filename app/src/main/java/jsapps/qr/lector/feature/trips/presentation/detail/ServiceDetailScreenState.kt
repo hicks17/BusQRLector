@@ -2,6 +2,7 @@ package jsapps.qr.lector.feature.trips.presentation.detail
 
 import jsapps.qr.lector.core.common.DataError
 import jsapps.qr.lector.core.common.GeoPoint
+import jsapps.qr.lector.core.featureflags.domain.FeatureFlag
 import jsapps.qr.lector.core.ui.UiText
 import jsapps.qr.lector.feature.trips.domain.MainActionResolver
 import jsapps.qr.lector.feature.trips.domain.PendingTripAction
@@ -22,6 +23,8 @@ data class ServiceDetailScreenState(
 
     // Pasajeros a bordo: función heredada sin endpoint, sigue con sus datos de prueba.
     val boardedPassengers: Int = 0,
+    /** Bandera `pasajeroQr` de la empresa: apagada, no se muestra nada de pasajeros a bordo. */
+    val passengerQrEnabled: Boolean = FeatureFlag.PASSENGER_QR.default,
 
     val finishForm: FinishFormState? = null,
     /** Km medidos por GPS desde Iniciar recorrido (odómetro local). */
@@ -35,10 +38,17 @@ data class ServiceDetailScreenState(
     val isSubmitting: Boolean = false,
     val showEarlyFinishWarning: Boolean = false,
     val actionError: UiText? = null,
+    /** Aviso temporal tras una acción del viaje: qué se registró y qué botón sigue. */
+    val nextStep: UiText? = null,
     val isRefreshing: Boolean = false,
+    /** La descarga en curso la pidió el operador (pull o botón de recargar). */
+    val isUserRefresh: Boolean = false,
     val refreshError: DataError? = null,
     val actionLoadingMessage: UiText? = null,
 ) {
+    /** La descarga al abrir el detalle va en silencio sobre la caché. */
+    val showPullIndicator: Boolean get() = isRefreshing && isUserRefresh && trip != null
+
     /** El viaje ya no viene del servidor (reasignado, cancelado e inactivo) y no queda en caché. */
     val notFound: Boolean get() = isLoaded && trip == null && !isRefreshing
 
@@ -46,5 +56,6 @@ data class ServiceDetailScreenState(
 
     val summary: TripSummary? get() = trip?.takeIf { it.status == TripStatus.FINISHED }?.let { TripSummary.of(it, gpsKm) }
 
-    val showPassengers: Boolean get() = trip?.status?.isActive == true
+    /** Abordaje (QR, sin QR, descenso) solo con el viaje en curso: en traslado todavía no sube nadie. */
+    val showPassengers: Boolean get() = passengerQrEnabled && trip?.status == TripStatus.IN_PROGRESS
 }

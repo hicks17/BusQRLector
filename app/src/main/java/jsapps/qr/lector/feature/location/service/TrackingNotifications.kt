@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
@@ -12,8 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
-import jsapps.qr.lector.MainActivity
 import jsapps.qr.lector.R
+import jsapps.qr.lector.TripLaunch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,18 +81,7 @@ class TrackingNotifications @Inject constructor(
         manager.notify(id, notification)
     }
 
-    private fun openApp(tripId: Long?): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            tripId?.let { putExtra(MainActivity.EXTRA_TRIP_ID, it) }
-        }
-        return PendingIntent.getActivity(
-            context,
-            tripId?.toInt() ?: 0,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-    }
+    private fun openApp(tripId: Long?): PendingIntent = TripLaunch.pendingIntent(context, tripId)
 
     companion object {
         const val CHANNEL_TRACKING = "tracking"

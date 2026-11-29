@@ -1,5 +1,13 @@
 package jsapps.qr.lector.feature.trips.presentation.detail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,13 +26,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +56,8 @@ import jsapps.qr.lector.feature.trips.domain.PendingTripAction
 import jsapps.qr.lector.feature.trips.domain.Trip
 import jsapps.qr.lector.feature.trips.domain.TripActions
 import jsapps.qr.lector.feature.trips.presentation.components.TripFormat
+import jsapps.qr.lector.presentation.components.AnimatedPresence
+import jsapps.qr.lector.presentation.theme.extendedColors
 
 /** Botón principal único, grande y abajo (§4.3), con el acceso secundario "Finalizar" si quedan paradas. */
 @Composable
@@ -64,19 +77,29 @@ internal fun TripActionBar(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (main is MainAction.ArriveAtStop) {
-                val stop = main.stop
-                val name = stop.name ?: stringResource(R.string.stop_unnamed, stop.order)
-                Text(
-                    text = TripFormat.time(stop.estimatedTime)
-                        ?.let { stringResource(R.string.next_stop_with_eta, name, it) }
-                        ?: stringResource(R.string.next_stop, name),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // Cada cambio de estatus cambia la barra: los textos se cruzan y los botones entran o salen deslizando.
+            AnimatedPresence((main as? MainAction.ArriveAtStop)?.stop) { stop ->
+                AnimatedContent(targetState = stop, contentKey = { it.id }, label = "nextStop") { shown ->
+                    val name = shown.name ?: stringResource(R.string.stop_unnamed, shown.order)
+                    Text(
+                        text = TripFormat.time(shown.estimatedTime)
+                            ?.let { stringResource(R.string.next_stop_with_eta, name, it) }
+                            ?: stringResource(R.string.next_stop, name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (tripActions.canFinishEarly) {
+            Row(
+                modifier = Modifier.animateContentSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AnimatedVisibility(
+                    visible = tripActions.canFinishEarly,
+                    enter = expandHorizontally() + fadeIn(),
+                    exit = shrinkHorizontally() + fadeOut(),
+                ) {
                     OutlinedButton(
                         onClick = onEarlyFinish,
                         enabled = !isSubmitting,
@@ -93,10 +116,17 @@ internal fun TripActionBar(
                             .weight(1f)
                             .heightIn(min = ACTION_HEIGHT),
                     ) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 3.dp)
-                        } else {
-                            Text(text = main.label(), style = MaterialTheme.typography.titleMedium)
+                        AnimatedContent(
+                            targetState = main.takeUnless { isSubmitting },
+                            contentKey = { it?.animationKey },
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "mainAction",
+                        ) { action ->
+                            if (action == null) {
+                                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 3.dp)
+                            } else {
+                                Text(text = action.label(), style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
                 }
@@ -104,6 +134,12 @@ internal fun TripActionBar(
         }
     }
 }
+
+private val MainAction.animationKey: Any
+    get() = when (this) {
+        is MainAction.ArriveAtStop -> stop.id
+        else -> this::class
+    }
 
 @Composable
 private fun MainAction.label(): String = when (this) {
@@ -242,19 +278,27 @@ internal fun FinishTripDialog(
 
 private val ACTION_HEIGHT = 56.dp
 
-/** Acciones secundarias del detalle (§4.3): disponibles en cualquier estatus. */
+/** Agregar nota (§4.3): disponible en cualquier estatus. Solo ícono; el nombre lo lee TalkBack. */
 @Composable
-internal fun TripSecondaryActions(onOpenNote: () -> Unit, onOpenIncident: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = onOpenNote, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-            Icon(Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.trip_add_note))
-        }
-        OutlinedButton(onClick = onOpenIncident, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-            Icon(Icons.Outlined.ReportProblem, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.trip_report_incident))
-        }
+internal fun AddNoteButton(onClick: () -> Unit) {
+    OutlinedIconButton(onClick = onClick, modifier = Modifier.size(ACTION_ICON_SIZE)) {
+        Icon(Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = stringResource(R.string.trip_add_note))
     }
 }
+
+/** Reportar incidencia (§4.3): disponible en cualquier estatus, en ámbar de advertencia. */
+@Composable
+internal fun ReportIncidentButton(onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.extendedColors.warningContainer,
+            contentColor = MaterialTheme.extendedColors.onWarningContainer,
+        ),
+        modifier = Modifier.size(ACTION_ICON_SIZE),
+    ) {
+        Icon(Icons.Outlined.WarningAmber, contentDescription = stringResource(R.string.trip_report_incident))
+    }
+}
+
+private val ACTION_ICON_SIZE = 48.dp

@@ -47,6 +47,25 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- Push de FCM ("Viaje no confirmado"). Con la app en segundo plano Android lo muestra solo, con estos valores
+             por defecto si el mensaje no los trae. -->
+        <service
+            android:name=".feature.push.AppMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="trip_unconfirmed" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_trip_alert" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
+
         <!-- Los broadcasts del sistema llegan aunque el receptor no sea exportado. -->
         <receiver
             android:name=".feature.location.service.BootReceiver"

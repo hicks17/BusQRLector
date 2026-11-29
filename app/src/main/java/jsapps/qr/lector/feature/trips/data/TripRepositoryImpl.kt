@@ -68,12 +68,22 @@ class TripRepositoryImpl @Inject constructor(
             row?.toDomain(json)?.let { TripOverlay.apply(it, actions) }
         }.distinctUntilChanged()
 
-    override fun observeActiveTrips(): Flow<List<Trip>> =
-        combine(tripDao.observeOpenTrips(), operatorActions) { rows, actions ->
-            rows.mapNotNull { it.toDomain(json) }
-                .map { TripOverlay.apply(it, actions) }
-                .filter { it.status.isActive }
-        }.distinctUntilChanged()
+    /**
+     * Enciende y apaga el servicio de ubicación: viaje y cola salen de una misma lectura para que no "parpadee" al
+     * enviarse una acción (un falso activo entre "Finalizar" y la recarga cerraba la app por el Foreground Service).
+     */
+    override fun observeActiveTrips(): Flow<List<Trip>> = sessionManager.currentOperatorId.flatMapLatest { operatorId ->
+        if (operatorId == null) {
+            flowOf(emptyList<Trip>())
+        } else {
+            tripDao.observeOpenTripsWithActions().map { rows ->
+                rows.mapNotNull { row ->
+                    val actions = row.actions.filter { it.operatorId == operatorId }.mapNotNull { it.toDomain() }
+                    row.withStops().toDomain(json)?.let { TripOverlay.apply(it, actions) }
+                }.filter { it.status.isActive }
+            }
+        }
+    }.distinctUntilChanged()
 
     override suspend fun refreshDay(date: LocalDate): AppResult<Unit> {
         val response = when (val result = apiCaller.call { api.trips(date.toString()) }) {

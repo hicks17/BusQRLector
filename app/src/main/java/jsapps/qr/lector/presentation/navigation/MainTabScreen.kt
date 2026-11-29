@@ -17,12 +17,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import jsapps.qr.lector.presentation.components.AppDrawerContent
 import jsapps.qr.lector.presentation.screens.directory.DirectoryScreen
 import androidx.compose.ui.res.stringResource
 import jsapps.qr.lector.R
+import jsapps.qr.lector.feature.location.presentation.status.GpsStatusHost
+import jsapps.qr.lector.feature.location.presentation.status.GpsStatusViewModel
+import jsapps.qr.lector.feature.location.presentation.status.rememberGpsActionHandler
 import jsapps.qr.lector.feature.profile.presentation.ProfileScreen
 import jsapps.qr.lector.presentation.screens.RegisterLogScreen
 import jsapps.qr.lector.feature.trips.presentation.list.ServicesScreen
@@ -44,7 +48,13 @@ private enum class Tab(@param:StringRes val title: Int, val root: Any) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainTabScreen(goToDetailScreen: (Long) -> Unit, goToPermissions: () -> Unit) {
+fun MainTabScreen(
+    gpsStatusViewModel: GpsStatusViewModel,
+    goToDetailScreen: (Long) -> Unit,
+    goToPermissions: () -> Unit,
+) {
+    val gpsIndicator by gpsStatusViewModel.indicator.collectAsStateWithLifecycle()
+    val onGpsAction = rememberGpsActionHandler(gpsStatusViewModel, goToPermissions)
     var selectedTab by rememberSaveable { mutableStateOf(Tab.SERVICES) }
 
     val profileBackStack = rememberSaveable { mutableStateListOf<Any>(ProfileScreen) }
@@ -124,30 +134,35 @@ fun MainTabScreen(goToDetailScreen: (Long) -> Unit, goToPermissions: () -> Unit)
                 }
             }
         ) { innerPadding ->
-            NavDisplay(
+            GpsStatusHost(
+                indicator = gpsIndicator,
+                onAction = onGpsAction,
                 modifier = Modifier.padding(innerPadding),
-                backStack = currentBackStack,
-                onBack = { if (currentBackStack.size > 1) currentBackStack.removeAt(currentBackStack.size - 1) },
-                entryProvider = { key ->
-                    when (key) {
-                        is ProfileScreen -> NavEntry(key) {
-                            ProfileScreen(viewModel = hiltViewModel(), onOpenPermissions = goToPermissions)
-                        }
-                        is ServicesScreen -> NavEntry(key) {
-                            ServicesScreen(hiltViewModel(), goToDetail = goToDetailScreen, onOpenPermissions = goToPermissions)
-                        }
-                        is RegistersScreen -> NavEntry(key) { RegisterLogScreen() }
-                        is SettingsScreen -> NavEntry(key) { SettingsScreen() }
-                        is FuelTicketsScreen -> NavEntry(key) {
-                            Box(modifier = Modifier.fillMaxSize(),contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.menu_fuel_tickets))
+            ) {
+                NavDisplay(
+                    backStack = currentBackStack,
+                    onBack = { if (currentBackStack.size > 1) currentBackStack.removeAt(currentBackStack.size - 1) },
+                    entryProvider = { key ->
+                        when (key) {
+                            is ProfileScreen -> NavEntry(key) {
+                                ProfileScreen(viewModel = hiltViewModel(), onOpenPermissions = goToPermissions)
                             }
+                            is ServicesScreen -> NavEntry(key) {
+                                ServicesScreen(hiltViewModel(), goToDetail = goToDetailScreen)
+                            }
+                            is RegistersScreen -> NavEntry(key) { RegisterLogScreen() }
+                            is SettingsScreen -> NavEntry(key) { SettingsScreen() }
+                            is FuelTicketsScreen -> NavEntry(key) {
+                                Box(modifier = Modifier.fillMaxSize(),contentAlignment = Alignment.Center) {
+                                    Text(stringResource(R.string.menu_fuel_tickets))
+                                }
+                            }
+                            is DirectoryScreen -> NavEntry(key) { DirectoryScreen() }
+                            else -> error("Ruta desconocida")
                         }
-                        is DirectoryScreen -> NavEntry(key) { DirectoryScreen() }
-                        else -> error("Ruta desconocida")
                     }
-                }
-            )
+                )
+            }
         }
     }
 }

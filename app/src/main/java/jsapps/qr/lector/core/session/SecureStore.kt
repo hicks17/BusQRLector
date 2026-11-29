@@ -23,6 +23,9 @@ class SecureStore @Inject constructor(
 
     val session: Flow<Session?> = state.map { it.session?.toSession() }.distinctUntilChanged()
 
+    /** Empresa del operador con sesión; null sin sesión o si el servidor no la manda. */
+    val company: Flow<CompanyInfo?> = state.map { it.session?.company?.toDomain() }.distinctUntilChanged()
+
     val serverUrlOverride: Flow<String?> = state.map { it.serverUrlOverride }.distinctUntilChanged()
 
     val locationDisclosureAccepted: Flow<Boolean> = state.map { it.locationDisclosureAccepted }.distinctUntilChanged()
@@ -43,6 +46,14 @@ class SecureStore @Inject constructor(
 
     suspend fun saveSession(session: Session) {
         dataStore.updateData { it.copy(session = session.toStored()) }
+    }
+
+    /** Solo si [operatorId] sigue siendo el de la sesión: una respuesta tardía no se guarda en la de otro operador. */
+    suspend fun saveCompany(operatorId: Long, company: CompanyInfo?) {
+        dataStore.updateData { current ->
+            val session = current.session?.takeIf { it.operatorId == operatorId } ?: return@updateData current
+            current.copy(session = session.copy(company = company?.toStored()))
+        }
     }
 
     suspend fun clearSession() {

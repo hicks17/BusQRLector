@@ -6,11 +6,11 @@ import androidx.compose.ui.res.stringResource
 
 sealed interface UiText {
     data class Dynamic(val value: String) : UiText
-    data class Resource(@param:StringRes val id: Int) : UiText
+    data class Resource(@param:StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
 
     @Composable
     fun asString(): String = when (this) {
         is Dynamic -> value
-        is Resource -> stringResource(id)
+        is Resource -> stringResource(id, *args.toTypedArray())
     }
 }

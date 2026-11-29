@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -47,13 +48,15 @@ class LocationTrackingService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var trackingJob: Job? = null
+    @Volatile private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         // startForeground va primero: si no se llama a tiempo tras startForegroundService el sistema cierra la app.
         if (!enterForeground()) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (trackingJob?.isActive != true) trackingJob = scope.launch { track() }
@@ -84,9 +87,15 @@ class LocationTrackingService : Service() {
         val activeTripIds = activeTrips.map { trips -> trips.map { it.id }.toSet() }.distinctUntilChanged().stateIn(this)
 
         launch {
-            // Se detiene sola al finalizar el último viaje, si monitoreo lo cancela o al cerrar sesión (caché vacía).
-            activeTrips.collect { trips ->
-                if (trips.isEmpty()) stopTracking() else notifications.updateTracking(trips.first().id)
+            // Se detiene sola al finalizar el último viaje, si monitoreo lo cancela o al cerrar sesión (caché vacía). Con un
+            // margen: si en ese lapso vuelve a haber viaje activo, collectLatest cancela el paro y no se reinicia el servicio.
+            activeTrips.collectLatest { trips ->
+                if (trips.isEmpty()) {
+                    delay(STOP_GRACE_MS)
+                    stopTracking()
+                } else {
+                    notifications.updateTracking(trips.first().id)
+                }
             }
         }
         launch(Dispatchers.Default.limitedParallelism(1)) {
@@ -120,7 +129,9 @@ class LocationTrackingService : Service() {
         trackingJob?.cancel()
         statusStore.serviceStopped()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Con el id: si ya se pidió otro inicio (otro viaje) y aún no llega a onStartCommand, el servicio no se destruye.
+        // Destruirlo antes de su startForeground cierra la app.
+        stopSelf(lastStartId)
     }
 
     override fun onDestroy() {
@@ -131,5 +142,6 @@ class LocationTrackingService : Service() {
 
     private companion object {
         const val TAG = "LocationTracking"
+        const val STOP_GRACE_MS = 2_000L
     }
 }

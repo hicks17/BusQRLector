@@ -14,7 +14,9 @@
     <!-- Mis viajes -->
     <string name="trips_title_today">Viajes de hoy</string>
     <string name="trips_title_tomorrow">Viajes de mañana</string>
+    <string name="trips_title_yesterday">Viajes de ayer</string>
     <string name="trips_title_date">Viajes del %1$s</string>
+    <string name="trips_chip_yesterday">Ayer</string>
     <string name="trips_chip_today">Hoy</string>
     <string name="trips_chip_tomorrow">Mañana</string>
     <string name="trips_chip_other_date">Otra fecha</string>
@@ -26,7 +28,8 @@
     <string name="stale_offline">Sin conexión — datos de %1$s</string>
     <string name="stale_failed">No se pudo actualizar — datos de %1$s</string>
     <string name="trip_number">Viaje #%1$d</string>
-    <string name="trip_number_from_date">Viaje #%1$d · del %2$s</string>
+    <string name="trip_id_chip">#%1$d</string>
+    <string name="trip_from_date">Del %1$s</string>
     <string name="trip_route_unnamed">Ruta sin nombre</string>
     <string name="trip_no_schedule">Sin horario</string>
     <string name="trip_unconfirmed">Desconfirmado por monitoreo</string>
@@ -38,6 +41,26 @@
     <string name="trip_not_found_title">Este viaje ya no está disponible</string>
     <string name="trip_not_found_body">Puede que monitoreo lo haya reasignado o cancelado. Regresa a tu lista de viajes.</string>
     <string name="trip_map_description">Mapa del recorrido con %1$d paradas</string>
+    <string name="trip_open_google_maps">Ver ruta en Google Maps</string>
+    <string name="route_origin_title">¿Desde dónde inicias la ruta?</string>
+    <string name="route_origin_body">Google Maps te guiará por las paradas en orden.</string>
+    <string name="route_origin_current">Mi ubicación actual</string>
+    <string name="route_origin_current_body">Hacia las paradas que faltan, desde donde estás</string>
+    <string name="route_origin_from_stop">O desde una parada</string>
+    <string name="route_origin_stop_registered">Registrada</string>
+    <string name="route_origin_limit">Google Maps admite pocas paradas por ruta: si son muchas, se abre el tramo siguiente al punto que elijas.</string>
+    <string name="trip_details_title">Detalles del servicio</string>
+    <string name="trip_details_show">Mostrar detalles</string>
+    <string name="trip_details_hide">Ocultar detalles</string>
+    <string name="trip_details_expanded">Expandido</string>
+    <string name="trip_details_collapsed">Contraído</string>
+    <string name="next_step_confirmed">Se ha confirmado el servicio. Da clic en Iniciar recorrido cuando te dirijas al punto de inicio.</string>
+    <string name="next_step_route_started">Has iniciado el recorrido. Da clic en Llegué a parada %1$d cuando estés en el punto de inicio.</string>
+    <string name="next_step_route_started_no_stops">Has iniciado el recorrido. Da clic en Finalizar cuando termines el servicio.</string>
+    <string name="next_step_arrived">Registraste la parada %1$d. Da clic en Llegué a parada %2$d cuando llegues a la siguiente.</string>
+    <string name="next_step_last_stop">Registraste la parada %1$d, la última. Da clic en Finalizar cuando termines el servicio.</string>
+    <string name="next_step_finished">Finalizaste el servicio. ¡Buen viaje!</string>
+    <string name="trip_google_maps_unavailable">No hay una app para abrir la ruta</string>
     <string name="trip_stops_title">Paradas</string>
     <string name="trip_stops_progress">%1$d de %2$d registradas</string>
     <string name="trip_no_stops">Este viaje no tiene paradas en su trazo.</string>
@@ -205,6 +228,7 @@ La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Inicia
 
     <!-- Login -->
     <string name="login_brand">QRide</string>
+    <string name="login_slogan">Tu mejor copiloto</string>
     <string name="login_title">Inicia sesión</string>
     <string name="login_employee_number">Número de empleado</string>
     <string name="login_employee_number_placeholder">MTY-OP01</string>
@@ -307,4 +331,10 @@ La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Inicia
     <string name="menu_settings">Ajustes</string>
     <string name="menu_fuel_tickets">Tickets de combustible</string>
     <string name="menu_directory">Directorio</string>
+
+    <!-- Aviso push "Viaje no confirmado" (el servidor manda título y texto; estos son el respaldo) -->
+    <string name="channel_trip_unconfirmed_name">Viajes sin confirmar</string>
+    <string name="channel_trip_unconfirmed_description">Avisos de monitoreo cuando un viaje no se ha confirmado a tiempo.</string>
+    <string name="trip_unconfirmed_push_title">Viaje no confirmado</string>
+    <string name="trip_unconfirmed_push_body">Tienes un viaje sin confirmar, da clic para confirmar.</string>
 </resources>

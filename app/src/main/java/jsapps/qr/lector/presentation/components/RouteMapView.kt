@@ -1,6 +1,12 @@
 package jsapps.qr.lector.presentation.components
 
+import android.annotation.SuppressLint
+import android.view.MotionEvent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import jsapps.qr.lector.BuildConfig
 import jsapps.qr.lector.core.common.GeoPoint
 import jsapps.qr.lector.presentation.theme.extendedColors
@@ -28,6 +35,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -66,8 +74,23 @@ fun RouteMapView(
         Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
         return
     }
-    RouteMap(route, stops, modifier, currentPosition, styleUrl)
+    // Crear el MapView ocupa el hilo principal: si coincide con la transición de entrada o con la primera carga, las
+    // animaciones se congelan. Se crea cuando la pantalla ya terminó de entrar y aparece con un fundido.
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(MAP_START_DELAY_MS)
+        ready = true
+    }
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        AnimatedVisibility(visible = ready, enter = fadeIn(tween(MAP_FADE_MS)), modifier = Modifier.matchParentSize()) {
+            RouteMap(route, stops, Modifier.fillMaxSize(), currentPosition, styleUrl)
+        }
+    }
 }
+
+/** Un poco más que la transición de navegación (380 ms). */
+private const val MAP_START_DELAY_MS = 450L
+private const val MAP_FADE_MS = 300
 
 @Composable
 private fun RouteMap(
@@ -78,7 +101,15 @@ private fun RouteMap(
     styleUrl: String,
 ) {
     val context = LocalContext.current
-    val mapView = remember { MapView(context).apply { onCreate(null) } }
+    val mapView = remember {
+        // TextureView en lugar de SurfaceView: la SurfaceView vive en otra capa y no recibe el fade/slide de la
+        // transición de NavDisplay, así que al regresar con el botón el mapa se quedaba en pantalla hasta el final.
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true)
+        MapView(context, options).apply {
+            onCreate(null)
+            claimGesturesFromScrollingParents()
+        }
+    }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
 
@@ -118,6 +149,21 @@ private fun RouteMap(
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+/**
+ * Dentro de un `verticalScroll` el padre se quedaba con los arrastres verticales y el pellizco. Pedir que no
+ * intercepte llega al `pointerInteropFilter` del AndroidView, que entonces consume el gesto antes que el scroll.
+ */
+@SuppressLint("ClickableViewAccessibility")
+private fun MapView.claimGesturesFromScrollingParents() {
+    setOnTouchListener { view, event ->
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> view.parent?.requestDisallowInterceptTouchEvent(true)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.parent?.requestDisallowInterceptTouchEvent(false)
+        }
+        false // El MapView sigue procesando el gesto.
+    }
 }
 
 @Composable

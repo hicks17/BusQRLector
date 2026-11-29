@@ -34,6 +34,7 @@ import jsapps.qr.lector.feature.auth.presentation.login.LogInScreen
 import jsapps.qr.lector.feature.auth.presentation.login.LogInScreenVM
 import jsapps.qr.lector.feature.location.presentation.permissions.PermissionsScreen
 import jsapps.qr.lector.feature.location.presentation.permissions.PermissionsViewModel
+import jsapps.qr.lector.feature.location.presentation.status.GpsStatusViewModel
 import jsapps.qr.lector.presentation.navigation.LogInScreen
 import jsapps.qr.lector.presentation.navigation.MainTabScreen
 import jsapps.qr.lector.presentation.navigation.PermissionsScreen
@@ -59,6 +60,9 @@ import jsapps.qr.lector.presentation.navigation.TripNoteScreen
 class MainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
+
+    // De la Activity: con uno por pantalla, la tarjeta del GPS se volvería a animar cada vez que se abre un viaje.
+    private val gpsStatusViewModel: GpsStatusViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
                                 is MainTabScreen -> NavEntry(key) {
                                     MainTabScreen(
+                                        gpsStatusViewModel = gpsStatusViewModel,
                                         goToDetailScreen = { backStack.add(ServiceDetailScreen(it)) },
                                         goToPermissions = { backStack.openPermissions() },
                                     )
@@ -159,6 +164,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                     ServiceDetail(
                                         serviceDetailVM = viewModel,
+                                        gpsStatusViewModel = gpsStatusViewModel,
                                         onBack = { backStack.removeLastOrNull() },
                                         onOpenPermissions = { backStack.openPermissions() },
                                         onOpenNote = { backStack.add(TripNoteScreen(key.tripId)) },
@@ -223,14 +229,9 @@ class MainActivity : ComponentActivity() {
         mainViewModel.onAppForeground()
     }
 
+    /** Notificación propia (servicio de ubicación, "reanudar", aviso en primer plano) o push "Viaje no confirmado". */
     private fun handleIntent(intent: Intent?) {
-        val tripId = intent?.getLongExtra(EXTRA_TRIP_ID, -1L)?.takeIf { it > 0 } ?: return
-        intent.removeExtra(EXTRA_TRIP_ID)
-        mainViewModel.openTrip(tripId)
-    }
-
-    companion object {
-        const val EXTRA_TRIP_ID = "trip_id"
+        TripLaunch.consume(intent)?.let(mainViewModel::openTrip)
     }
 }
 

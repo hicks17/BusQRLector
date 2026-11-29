@@ -1,9 +1,11 @@
 package jsapps.qr.lector.feature.auth.data.mapper
 
 import jsapps.qr.lector.core.common.ServerTime
+import jsapps.qr.lector.core.session.CompanyInfo
 import jsapps.qr.lector.core.session.Operator
 import jsapps.qr.lector.core.session.Session
 import jsapps.qr.lector.core.session.TrackingConfig
+import jsapps.qr.lector.feature.auth.data.remote.dto.CompanyInfoDto
 import jsapps.qr.lector.feature.auth.data.remote.dto.LoginResponseDto
 import jsapps.qr.lector.feature.auth.data.remote.dto.OperatorProfileDto
 import jsapps.qr.lector.feature.auth.data.remote.dto.TrackingConfigDto
@@ -30,6 +32,8 @@ fun TrackingConfigDto.toDomain() = TrackingConfig(
     sendIntervalSeconds = sendIntervalSeconds,
     heartbeatIntervalSeconds = heartbeatIntervalSeconds,
 )
+
+fun CompanyInfoDto.toDomain() = CompanyInfo(active = active, passengerQr = passengerQr, directions = directions)
 
 fun OperatorProfileDto.toDomain() = OperatorProfile(
     id = id,

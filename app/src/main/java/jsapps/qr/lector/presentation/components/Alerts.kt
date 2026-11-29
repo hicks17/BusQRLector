@@ -83,6 +83,7 @@ fun ErrorDialog(
             Icon(
                 imageVector = Icons.Filled.Error,
                 contentDescription = null,
+                modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.error
             )
         },

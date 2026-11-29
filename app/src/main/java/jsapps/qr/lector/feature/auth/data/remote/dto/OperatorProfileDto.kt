@@ -18,4 +18,13 @@ data class OperatorProfileDto(
     @SerialName("dispositivo_id") val deviceRecordId: Long? = null,
     @SerialName("device_id") val deviceId: String? = null,
     @SerialName("ultimo_latido") val lastHeartbeat: String? = null,
+    /** Propuesta de contrato (DECISIONES.md): el servidor todavía no la manda. `empresa` ya es el nombre. */
+    @SerialName("empresa_info") val companyInfo: CompanyInfoDto? = null,
+)
+
+@Serializable
+data class CompanyInfoDto(
+    @SerialName("activa") val active: Boolean? = null,
+    @SerialName("pasajeroQr") val passengerQr: Boolean? = null,
+    @SerialName("directions") val directions: Boolean? = null,
 )

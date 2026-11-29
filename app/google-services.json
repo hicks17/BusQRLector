@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "612191053244",
-    "project_id": "usersqrcontrol",
-    "storage_bucket": "usersqrcontrol.firebasestorage.app"
+    "project_number": "490173749194",
+    "project_id": "notifications-transport-system",
+    "storage_bucket": "notifications-transport-system.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:612191053244:android:9f952f7e69073a6b6ef7b9",
+        "mobilesdk_app_id": "1:490173749194:android:d4f8cbdaa03ed8e691e133",
         "android_client_info": {
           "package_name": "jsapps.qr.lector"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCSy8cgoHyG8VUFgjxj6__pkEh5CF2jVnA"
+          "current_key": "AIzaSyDEBkJaR4pvL39-lFZyjSXbZaanBYWOY1E"
         }
       ],
       "services": {

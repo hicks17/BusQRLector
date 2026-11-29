@@ -5,6 +5,7 @@ import jsapps.qr.lector.core.common.DataError
 import jsapps.qr.lector.core.common.map
 import jsapps.qr.lector.core.device.DeviceInfoProvider
 import jsapps.qr.lector.core.network.ApiCaller
+import jsapps.qr.lector.core.push.PushTokenProvider
 import jsapps.qr.lector.core.session.Operator
 import jsapps.qr.lector.core.session.SecureStore
 import jsapps.qr.lector.core.session.SessionEndReason
@@ -29,6 +30,7 @@ class AuthRepositoryImpl @Inject constructor(
     private val secureStore: SecureStore,
     private val sessionManager: SessionManager,
     private val deviceInfoProvider: DeviceInfoProvider,
+    private val pushTokenProvider: PushTokenProvider,
 ) : AuthRepository {
 
     override suspend fun login(employeeNumber: String, pin: String, companyId: Long?): AppResult<Operator> {
@@ -43,6 +45,8 @@ class AuthRepositoryImpl @Inject constructor(
             os = device.osName,
             osVersion = device.osVersion,
             appVersion = device.appVersion,
+            // Para el aviso "Viaje no confirmado" (y el ping por FCM). Sin token se entra igual.
+            pushToken = pushTokenProvider.current(),
         )
         return when (val result = apiCaller.call(endSessionOnUnauthorized = false) { api.login(body) }) {
             is AppResult.Failure -> result
@@ -63,7 +67,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun fetchProfile(): AppResult<OperatorProfile> =
-        apiCaller.call { api.me() }.map { it.toDomain() }
+        apiCaller.call { api.me() }.map { dto ->
+            // De aquí salen los feature flags de la empresa: cada consulta los actualiza.
+            storage { secureStore.saveCompany(dto.id, dto.companyInfo?.toDomain()) }
+            dto.toDomain()
+        }
 
     private suspend fun <T> storage(block: suspend () -> T): T? = try {
         block()

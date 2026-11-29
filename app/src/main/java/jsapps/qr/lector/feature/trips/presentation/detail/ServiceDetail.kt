@@ -1,7 +1,15 @@
 package jsapps.qr.lector.feature.trips.presentation.detail
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PersonAddAlt1
@@ -30,7 +39,9 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,35 +54,54 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jsapps.qr.lector.R
-import jsapps.qr.lector.feature.location.presentation.status.GpsStatusBar
+import jsapps.qr.lector.core.ui.openInGoogleMaps
+import jsapps.qr.lector.feature.location.domain.GpsIndicator
+import jsapps.qr.lector.feature.location.presentation.status.GpsStatusOverlay
+import jsapps.qr.lector.feature.location.presentation.status.GpsStatusViewModel
+import jsapps.qr.lector.feature.location.presentation.status.rememberGpsActionHandler
+import jsapps.qr.lector.feature.trips.domain.GoogleMapsRoute
+import jsapps.qr.lector.feature.trips.domain.MainAction
 import jsapps.qr.lector.feature.trips.domain.Trip
 import jsapps.qr.lector.feature.trips.domain.TripStop
 import jsapps.qr.lector.feature.trips.domain.TripSummary
@@ -80,6 +110,8 @@ import jsapps.qr.lector.feature.trips.presentation.components.StaleDataBanner
 import jsapps.qr.lector.feature.trips.presentation.components.TripFormat
 import jsapps.qr.lector.feature.trips.presentation.components.TripStatusChip
 import jsapps.qr.lector.presentation.components.ActionLoadingDialog
+import jsapps.qr.lector.presentation.components.AnimatedPresence
+import jsapps.qr.lector.presentation.components.AnimatedSection
 import jsapps.qr.lector.presentation.components.ErrorDialog
 import jsapps.qr.lector.presentation.components.MapStop
 import jsapps.qr.lector.presentation.components.RouteMapView
@@ -87,11 +119,16 @@ import jsapps.qr.lector.presentation.components.SuccessDialog
 import jsapps.qr.lector.presentation.screens.scanner.ScanViewModel
 import jsapps.qr.lector.presentation.screens.scanner.ScannerCameraScreen
 import jsapps.qr.lector.presentation.theme.extendedColors
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServiceDetail(
     serviceDetailVM: ServiceDetailVM,
+    gpsStatusViewModel: GpsStatusViewModel,
     onBack: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenNote: () -> Unit = {},
@@ -100,6 +137,7 @@ fun ServiceDetail(
     onFeedbackShown: () -> Unit = {},
 ) {
     val state by serviceDetailVM.uiState.collectAsStateWithLifecycle()
+    val gpsIndicator by gpsStatusViewModel.indicator.collectAsStateWithLifecycle()
     var activeEvent by remember { mutableStateOf<ServicesUiEvent?>(null) }
 
     LaunchedEffect(serviceDetailVM) {
@@ -111,6 +149,8 @@ fun ServiceDetail(
         state = state,
         actions = serviceDetailVM,
         onBack = onBack,
+        gpsIndicator = gpsIndicator,
+        onGpsAction = rememberGpsActionHandler(gpsStatusViewModel, onOpenPermissions),
         legacyEvent = activeEvent,
         onLegacyEventShown = { activeEvent = null },
         onOpenPermissions = onOpenPermissions,
@@ -128,6 +168,8 @@ fun ServiceDetailContent(
     state: ServiceDetailScreenState,
     actions: ServiceDetailActions,
     onBack: () -> Unit,
+    gpsIndicator: GpsIndicator = GpsIndicator.Paused,
+    onGpsAction: (GpsIndicator.Reason) -> Unit = {},
     legacyEvent: ServicesUiEvent? = null,
     onLegacyEventShown: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
@@ -139,6 +181,25 @@ fun ServiceDetailContent(
     var isScanning by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val feedbackText = feedback?.let { stringResource(it) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mapsUnavailable = stringResource(R.string.trip_google_maps_unavailable)
+    var showRouteOrigin by rememberSaveable { mutableStateOf(false) }
+
+    // Aviso del siguiente paso: 6 s con su X para cerrarlo antes. Se marca como visto al terminar; si la pantalla se va
+    // antes (p. ej. al asistente de permisos), se vuelve a mostrar al regresar.
+    val nextStepText = state.nextStep?.asString()
+    LaunchedEffect(nextStepText) {
+        if (nextStepText != null) {
+            snackbarHostState.showTimed(nextStepText, NEXT_STEP_MILLIS)
+            actions.onNextStepShown()
+        }
+    }
+
+    // Si la bandera se apaga con el escáner abierto, no debe reaparecer solo al encenderla.
+    LaunchedEffect(state.passengerQrEnabled) {
+        if (!state.passengerQrEnabled) isScanning = false
+    }
 
     LaunchedEffect(feedbackText) {
         if (feedbackText != null) {
@@ -173,7 +234,8 @@ fun ServiceDetailContent(
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                state.tripActions?.let { tripActions ->
+                // Al terminar el viaje la barra se desliza hacia abajo en lugar de desaparecer de golpe.
+                AnimatedPresence(state.tripActions?.takeIf { it.main != MainAction.None || it.canFinishEarly }) { tripActions ->
                     TripActionBar(
                         tripActions = tripActions,
                         isSubmitting = state.isSubmitting,
@@ -183,31 +245,60 @@ fun ServiceDetailContent(
                 }
             },
         ) { innerPadding ->
-            Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            if (!LocalInspectionMode.current) GpsStatusBar(onOpenPermissions = onOpenPermissions)
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing && state.trip != null,
-                onRefresh = actions::refresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                val trip = state.trip
-                when {
-                    trip != null -> TripDetailContent(
-                        trip = trip,
-                        state = state,
-                        actions = actions,
-                        openScanner = { isScanning = true },
-                        onOpenNote = onOpenNote,
-                        onOpenIncident = onOpenIncident,
-                    )
-                    state.notFound -> NotFoundView()
-                    else -> LoadingView()
+            // La tarjeta del GPS flota arriba y el contenido pasa por debajo al desplazarse.
+            GpsStatusOverlay(
+                indicator = gpsIndicator,
+                onAction = onGpsAction,
+                modifier = Modifier.padding(innerPadding),
+            ) { cardHeight ->
+                val pullState = rememberPullToRefreshState()
+                PullToRefreshBox(
+                    isRefreshing = state.showPullIndicator,
+                    onRefresh = actions::refresh,
+                    state = pullState,
+                    modifier = Modifier.fillMaxSize(),
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = state.showPullIndicator,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = cardHeight),
+                        )
+                    },
+                ) {
+                    val trip = state.trip
+                    when {
+                        trip != null -> TripDetailContent(
+                            trip = trip,
+                            state = state,
+                            actions = actions,
+                            topInset = cardHeight,
+                            openScanner = { isScanning = true },
+                            onOpenNote = onOpenNote,
+                            onOpenIncident = onOpenIncident,
+                            onOpenRoute = { showRouteOrigin = true },
+                        )
+                        state.notFound -> NotFoundView()
+                        else -> LoadingView()
+                    }
                 }
-            }
             }
         }
 
-        if (isScanning && state.trip != null) {
+        val routeTrip = state.trip
+        if (showRouteOrigin && routeTrip != null && routeTrip.stops.isNotEmpty()) {
+            RouteOriginSheet(
+                stops = routeTrip.stops,
+                onPick = { origin ->
+                    val route = GoogleMapsRoute.of(routeTrip.stops, origin)
+                    if (route == null || !context.openInGoogleMaps(route.url)) {
+                        scope.launch { snackbarHostState.showSnackbar(mapsUnavailable) }
+                    }
+                },
+                onDismiss = { showRouteOrigin = false },
+            )
+        }
+
+        if (isScanning && state.trip != null && state.passengerQrEnabled) {
             val scanViewModel = hiltViewModel<ScanViewModel>()
             ScannerCameraScreen(
                 viewModel = scanViewModel,
@@ -267,33 +358,39 @@ private fun TripDetailContent(
     trip: Trip,
     state: ServiceDetailScreenState,
     actions: ServiceDetailActions,
+    topInset: Dp,
     openScanner: () -> Unit,
     onOpenNote: () -> Unit,
     onOpenIncident: () -> Unit,
+    onOpenRoute: () -> Unit,
 ) {
+    // Sin spacedBy: cada bloque trae su espacio arriba, así los que entran y salen con el estatus no hacen saltar el hueco.
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(start = 16.dp, top = 6.dp + topInset, end = 16.dp, bottom = 16.dp),
     ) {
-        TripHeader(trip = trip, isToday = trip.date == state.today)
+        TripDetailsAccordion(trip = trip, isToday = trip.date == state.today)
 
-        // Notas e incidencias se aceptan en cualquier estatus, incluso en viajes terminados (§5.7).
-        TripSecondaryActions(onOpenNote = onOpenNote, onOpenIncident = onOpenIncident)
+        AnimatedSection(visible = trip.pendingActions > 0, topSpacing = SectionGap) { PendingSyncNote() }
 
         state.rejectedActions.forEach { rejected ->
-            RejectedActionCard(action = rejected, trip = trip, onDismiss = { actions.onDismissRejection(rejected.id) })
+            key(rejected.id) {
+                Box(modifier = Modifier.padding(top = SectionGap)) {
+                    RejectedActionCard(action = rejected, trip = trip, onDismiss = { actions.onDismissRejection(rejected.id) })
+                }
+            }
         }
 
-        if (trip.unconfirmed) UnconfirmedCard()
+        AnimatedSection(visible = trip.unconfirmed, topSpacing = SectionGap) { UnconfirmedCard() }
 
-        state.refreshError?.let { StaleDataBanner(error = it, fetchedAt = trip.fetchedAt) }
+        AnimatedPresence(state.refreshError, topSpacing = SectionGap) { StaleDataBanner(error = it, fetchedAt = trip.fetchedAt) }
 
-        state.summary?.let { TripSummaryCard(summary = it, trip = trip) }
+        AnimatedPresence(state.summary, topSpacing = SectionGap) { TripSummaryCard(summary = it, trip = trip) }
 
         if (trip.route.isNotEmpty() || trip.stops.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(SectionGap))
             val mapStops = remember(trip.stops) {
                 trip.stops.map { MapStop(order = it.order, location = it.location, registered = it.isRegistered) }
             }
@@ -310,7 +407,15 @@ private fun TripDetailContent(
             )
         }
 
-        if (state.showPassengers) {
+        Spacer(modifier = Modifier.height(SectionGap))
+        TripToolsRow(
+            hasStops = trip.stops.isNotEmpty(),
+            onOpenRoute = onOpenRoute,
+            onOpenNote = onOpenNote,
+            onOpenIncident = onOpenIncident,
+        )
+
+        AnimatedSection(visible = state.showPassengers, topSpacing = SectionGap) {
             PassengersSection(
                 count = state.boardedPassengers,
                 openScanner = openScanner,
@@ -319,7 +424,122 @@ private fun TripDetailContent(
             )
         }
 
+        Spacer(modifier = Modifier.height(SectionGap))
         StopsSection(trip = trip)
+    }
+}
+
+private val SectionGap = 16.dp
+private const val NEXT_STEP_MILLIS = 6_000L
+
+/**
+ * Datos del servicio (estatus, ruta, cliente, horario, unidad) plegados por defecto: lo que manda en esta pantalla es la
+ * operación (mapa, paradas, pasajeros). Se abre y cierra con una animación.
+ */
+@Composable
+private fun TripDetailsAccordion(trip: Trip, isToday: Boolean) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "chevron")
+    val stateText = stringResource(if (expanded) R.string.trip_details_expanded else R.string.trip_details_collapsed)
+    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(if (expanded) R.string.trip_details_hide else R.string.trip_details_show),
+                ) { expanded = !expanded }
+                .semantics { stateDescription = stateText }
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.trip_details_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                // Plegado, la ruta basta para saber de qué viaje se trata.
+                AnimatedVisibility(visible = !expanded) {
+                    Text(
+                        text = trip.routeName ?: stringResource(R.string.trip_route_unnamed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.rotate(rotation))
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                TripHeader(trip = trip, isToday = isToday)
+            }
+        }
+    }
+}
+
+/** Snackbar de [millis] con X para cerrarlo; al cumplirse el tiempo se desvanece como cualquier snackbar. */
+private suspend fun SnackbarHostState.showTimed(message: String, millis: Long) = coroutineScope {
+    val visuals = TimedSnackbarVisuals(message)
+    val timer = launch {
+        val shown = snapshotFlow { currentSnackbarData }.first { it?.visuals === visuals }
+        delay(millis)
+        shown?.dismiss()
+    }
+    try {
+        showSnackbar(visuals)
+    } finally {
+        timer.cancel()
+    }
+}
+
+private class TimedSnackbarVisuals(override val message: String) : SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction: Boolean = true
+    override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+}
+
+/**
+ * "Ver ruta en Google Maps" ocupa lo que sobra de la fila; nota e incidencia van como íconos. Notas e incidencias se
+ * aceptan en cualquier estatus, incluso en viajes terminados (§5.7).
+ */
+@Composable
+private fun TripToolsRow(
+    hasStops: Boolean,
+    onOpenRoute: () -> Unit,
+    onOpenNote: () -> Unit,
+    onOpenIncident: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (hasStops) {
+                FilledTonalButton(
+                    onClick = onOpenRoute,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Outlined.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.trip_open_google_maps), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            AddNoteButton(onClick = onOpenNote)
+            ReportIncidentButton(onClick = onOpenIncident)
+        }
     }
 }
 
@@ -329,7 +549,7 @@ private fun TripHeader(trip: Trip, isToday: Boolean) {
         Text(
             text = trip.routeName ?: stringResource(R.string.trip_route_unnamed),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -346,12 +566,15 @@ private fun TripHeader(trip: Trip, isToday: Boolean) {
                 )
             }
         }
-        if (trip.pendingActions > 0) PendingSyncNote()
-        HeaderRow(
-            icon = Icons.Default.AccessTime,
-            text = TripFormat.schedule(trip.scheduledStart, trip.scheduledEnd) ?: stringResource(R.string.trip_no_schedule),
-        )
-        TripFormat.unit(trip.unitName, trip.plates)?.let { HeaderRow(icon = Icons.Default.DirectionsBus, text = it) }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            HeaderRow(
+                icon = Icons.Default.AccessTime,
+                text = TripFormat.schedule(trip.scheduledStart, trip.scheduledEnd)
+                    ?: stringResource(R.string.trip_no_schedule),
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            TripFormat.unit(trip.unitName, trip.plates)?.let { HeaderRow(icon = Icons.Default.DirectionsBus, text = it) }
+        }
     }
 }
 
@@ -364,6 +587,9 @@ private fun HeaderRow(icon: ImageVector, text: String) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Horario y unidad comparten fila: si no caben, la unidad se corta en lugar de empujar el horario.
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -538,14 +764,18 @@ private fun StopRow(stop: TripStop) {
     }
 }
 
+/** Número de parada: verde al registrarse, con una transición de color en lugar de un cambio de golpe. */
 @Composable
-private fun StopNumber(order: Int, registered: Boolean) {
+internal fun StopNumber(order: Int, registered: Boolean) {
     val colors = MaterialTheme.extendedColors
-    val (container, content) = if (registered) {
-        colors.success to colors.onSuccess
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val container by animateColorAsState(
+        targetValue = if (registered) colors.success else MaterialTheme.colorScheme.surfaceContainerHighest,
+        label = "stopContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (registered) colors.onSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "stopContent",
+    )
     val description = stringResource(if (registered) R.string.stop_registered else R.string.stop_pending)
     Box(
         modifier = Modifier

@@ -7,6 +7,7 @@ import jsapps.qr.lector.core.device.DeviceStatusReader
 import jsapps.qr.lector.core.session.SecureStore
 import jsapps.qr.lector.core.session.SessionManager
 import jsapps.qr.lector.core.session.SessionStatus
+import jsapps.qr.lector.feature.auth.domain.AuthRepository
 import jsapps.qr.lector.feature.device.data.RemoteCommandProcessor
 import jsapps.qr.lector.feature.location.service.TrackingCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ class MainViewModel @Inject constructor(
     private val deviceStatusReader: DeviceStatusReader,
     private val trackingCoordinator: TrackingCoordinator,
     private val commandProcessor: RemoteCommandProcessor,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     val sessionStatus: StateFlow<SessionStatus> = sessionManager.status
@@ -53,6 +55,10 @@ class MainViewModel @Inject constructor(
         // "Llamar GET /app/comandos al abrir la app" (§8).
         viewModelScope.launch {
             if (sessionManager.currentSession() != null) commandProcessor.pollPending()
+        }
+        // Trae la info de la empresa (feature flags); sin red se quedan los últimos valores.
+        viewModelScope.launch {
+            if (sessionManager.currentSession() != null) authRepository.fetchProfile()
         }
     }
 }

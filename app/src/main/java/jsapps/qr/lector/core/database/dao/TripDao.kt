@@ -10,6 +10,7 @@ import jsapps.qr.lector.core.database.entity.DayTripEntity
 import jsapps.qr.lector.core.database.entity.StopEntity
 import jsapps.qr.lector.core.database.entity.TripEntity
 import jsapps.qr.lector.core.database.entity.TripWithStops
+import jsapps.qr.lector.core.database.entity.TripWithStopsAndActions
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -37,6 +38,11 @@ interface TripDao {
     @Transaction
     @Query("SELECT * FROM trips WHERE status_key IN ('confirmado', 'en_traslado', 'en_curso') ORDER BY id")
     fun observeOpenTrips(): Flow<List<TripWithStops>>
+
+    /** Igual que [observeOpenTrips] pero con la cola en la misma lectura: decide si el servicio de ubicación corre. */
+    @Transaction
+    @Query("SELECT * FROM trips WHERE status_key IN ('confirmado', 'en_traslado', 'en_curso') ORDER BY id")
+    fun observeOpenTripsWithActions(): Flow<List<TripWithStopsAndActions>>
 
     @Query("SELECT date FROM trips WHERE id = :tripId")
     suspend fun getTripDate(tripId: Long): String?

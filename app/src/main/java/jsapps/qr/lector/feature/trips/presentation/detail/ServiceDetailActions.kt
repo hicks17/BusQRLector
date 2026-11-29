@@ -17,6 +17,7 @@ interface ServiceDetailActions {
     fun onDismissRejection(actionId: Long)
     fun onDismissActionError()
     fun onPermissionsRequestHandled()
+    fun onNextStepShown()
 
     // Pasajeros a bordo (función heredada)
     fun updatePassengersCount(count: Int)

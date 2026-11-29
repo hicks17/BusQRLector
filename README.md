@@ -81,11 +81,12 @@ la UI nunca ve DTO ni HTTP.
 | `feature/location` | Foreground Service de ubicación, frecuencias adaptativas, cola y envío de puntos, permisos, indicador del GPS |
 | `feature/device` | Latido, reloj desfasado, comandos remotos (`ping`) y Socket.IO |
 | `feature/profile` | Perfil / Sesión |
+| `feature/push` | Avisos push de FCM ("Viaje no confirmado"): canal, notificación y registro del token |
 | `work` | Sincronización: acciones → puntos → latido, WorkManager con backoff, disparadores por red |
 | `data`, `domain`, `presentation/screens` | Funciones heredadas (QR, pasajeros, registros, OTP) que se conectarán más adelante |
 
 Stack: Kotlin, Jetpack Compose (Material 3), Navigation 3, Hilt, Coroutines/Flow, Room, DataStore, WorkManager,
-FusedLocationProvider, MapLibre, Socket.IO client 2.x.
+FusedLocationProvider, MapLibre, Socket.IO client 2.x, Firebase Cloud Messaging.
 
 ## Pruebas
 
@@ -141,7 +142,7 @@ RELEASE_KEY_PASSWORD=…
 | Ubicación en segundo plano (formulario + video) | `ACCESS_BACKGROUND_LOCATION`: el video debe mostrar el aviso destacado y el envío de ubicación con la app cerrada durante un viaje |
 | Tipo de servicio en primer plano `location` | Exigido para apps con targetSdk 34+ |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Rastreo de flota durante el viaje; si Play lo rechaza, se quita y el paso abre la lista general de optimización |
-| Seguridad de los datos | Ubicación precisa (durante el viaje y en "Probar conexión" con viaje iniciado), ID de la instalación (`device_id`), estado del dispositivo (batería, red); cifrado en tránsito; sin venta ni uso publicitario |
+| Seguridad de los datos | Ubicación precisa (durante el viaje y en "Probar conexión" con viaje iniciado), ID de la instalación (`device_id`) y token de notificaciones (FCM), estado del dispositivo (batería, red); cifrado en tránsito; sin venta ni uso publicitario |
 | Política de privacidad | URL pública que explique lo anterior |
 
 ## Limitaciones conocidas

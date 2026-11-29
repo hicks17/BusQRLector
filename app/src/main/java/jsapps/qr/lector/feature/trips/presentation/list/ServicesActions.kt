@@ -6,6 +6,7 @@ import java.time.LocalDate
 @Stable
 interface ServicesActions {
     fun onRefresh()
+    fun onSelectYesterday()
     fun onSelectToday()
     fun onSelectTomorrow()
     fun onOpenDatePicker()

@@ -11,6 +11,8 @@ import jsapps.qr.lector.core.Resource
 import jsapps.qr.lector.core.common.AppResult
 import jsapps.qr.lector.core.common.ServerTime
 import jsapps.qr.lector.core.device.DeviceStatusReader
+import jsapps.qr.lector.core.featureflags.domain.FeatureFlag
+import jsapps.qr.lector.core.featureflags.domain.FeatureFlags
 import jsapps.qr.lector.core.helpers.LocationHelper
 import jsapps.qr.lector.core.ui.UiText
 import jsapps.qr.lector.core.ui.toUiText
@@ -50,6 +52,7 @@ class ServiceDetailVM @AssistedInject constructor(
     private val deviceStatusReader: DeviceStatusReader,
     locationRepository: LocationRepository,
     trackingStatusStore: TrackingStatusStore,
+    featureFlags: FeatureFlags,
     private val clock: Clock,
 ) : ViewModel(), ServiceDetailActions {
 
@@ -76,6 +79,9 @@ class ServiceDetailVM @AssistedInject constructor(
         locationRepository.observeTripGpsKm(tripId)
             .onEach { km -> _uiState.update { it.copy(gpsKm = km) } }
             .launchIn(viewModelScope)
+        featureFlags.observe(FeatureFlag.PASSENGER_QR)
+            .onEach { enabled -> _uiState.update { it.copy(passengerQrEnabled = enabled) } }
+            .launchIn(viewModelScope)
         trackingStatusStore.status
             .map { it.lastFix }
             .filterNotNull()
@@ -89,15 +95,20 @@ class ServiceDetailVM @AssistedInject constructor(
                 }
             }
         }
-        refresh()
+        // Al abrir se actualiza en silencio sobre la caché: el indicador de pull es solo para el gesto o el botón.
+        refresh(userInitiated = false)
     }
 
-    override fun refresh() {
+    override fun refresh() = refresh(userInitiated = true)
+
+    private fun refresh(userInitiated: Boolean) {
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, refreshError = null) }
+            _uiState.update { it.copy(isRefreshing = true, isUserRefresh = userInitiated, refreshError = null) }
             val result = tripRepository.refreshTrip(tripId)
-            _uiState.update { it.copy(isRefreshing = false, refreshError = (result as? AppResult.Failure)?.error) }
+            _uiState.update {
+                it.copy(isRefreshing = false, isUserRefresh = false, refreshError = (result as? AppResult.Failure)?.error)
+            }
         }
     }
 
@@ -159,6 +170,10 @@ class ServiceDetailVM @AssistedInject constructor(
         _uiState.update { it.copy(actionError = null) }
     }
 
+    override fun onNextStepShown() {
+        _uiState.update { it.copy(nextStep = null) }
+    }
+
     override fun onPermissionsRequestHandled() {
         _uiState.update { it.copy(openPermissionsRequested = false) }
     }
@@ -179,10 +194,18 @@ class ServiceDetailVM @AssistedInject constructor(
     private fun submit(build: suspend () -> TripCommand) {
         // La hora del evento es la del toque, aunque leer el GPS tarde unos segundos.
         val tappedAt: Instant = clock.instant()
+        val before = _uiState.value.trip
         _uiState.update { it.copy(isSubmitting = true, actionError = null) }
         viewModelScope.launch {
-            val result = submitTripAction(tripId, build(), tappedAt)
-            _uiState.update { it.copy(actionError = (result as? AppResult.Failure)?.error?.toUiText()) }
+            val command = build()
+            val result = submitTripAction(tripId, command, tappedAt)
+            _uiState.update { state ->
+                when (result) {
+                    is AppResult.Failure -> state.copy(actionError = result.error.toUiText())
+                    // Encolada cuenta como hecha (sin red se envía después): se avisa el siguiente paso.
+                    is AppResult.Success -> state.copy(nextStep = before?.let { NextStepGuide.after(command, it) })
+                }
+            }
             // El botón cambia al instante a la siguiente acción: sin esta pausa, un doble toque en "Confirmar"
             // iniciaría el recorrido.
             delay(ACTION_COOLDOWN_MS)

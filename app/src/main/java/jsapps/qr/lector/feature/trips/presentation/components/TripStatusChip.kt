@@ -1,11 +1,14 @@
 package jsapps.qr.lector.feature.trips.presentation.components
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -45,9 +48,17 @@ fun TripStatus.labelRes(): Int = when (this) {
     TripStatus.OTHER -> R.string.status_other
 }
 
+/** Al cambiar de estatus el color pasa de uno a otro en lugar de saltar. */
 @Composable
 private fun StatusPill(label: String, container: Color, content: Color, modifier: Modifier) {
-    Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.small, modifier = modifier) {
+    val animatedContainer by animateColorAsState(container, label = "statusContainer")
+    val animatedContent by animateColorAsState(content, label = "statusContent")
+    Surface(
+        color = animatedContainer,
+        contentColor = animatedContent,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier.animateContentSize(),
+    ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

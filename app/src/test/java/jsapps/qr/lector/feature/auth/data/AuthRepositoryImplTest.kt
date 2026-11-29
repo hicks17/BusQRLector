@@ -4,9 +4,12 @@ import jsapps.qr.lector.core.common.ApiErrorCode
 import jsapps.qr.lector.core.common.AppResult
 import jsapps.qr.lector.core.common.DataError
 import jsapps.qr.lector.core.device.DeviceInfo
+import jsapps.qr.lector.core.featureflags.data.FeatureFlagsImpl
+import jsapps.qr.lector.core.featureflags.domain.FeatureFlag
 import jsapps.qr.lector.core.network.ApiCaller
 import jsapps.qr.lector.core.network.AuthInterceptor
 import jsapps.qr.lector.core.network.NetworkJson
+import jsapps.qr.lector.core.session.CompanyInfo
 import jsapps.qr.lector.core.session.SecureStore
 import jsapps.qr.lector.core.session.SessionEndReason
 import jsapps.qr.lector.core.session.SessionManager
@@ -15,6 +18,7 @@ import jsapps.qr.lector.feature.auth.data.remote.AuthApi
 import jsapps.qr.lector.testing.ApiFixtures
 import jsapps.qr.lector.testing.RecordingSessionEndListener
 import jsapps.qr.lector.testing.testSecureStore
+import jsapps.qr.lector.testing.testSession
 import jsapps.qr.lector.testing.testSessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +37,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -68,6 +73,8 @@ class AuthRepositoryImplTest {
 
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(15_000) { block() } }
 
+    private var pushToken: String? = FCM_TOKEN
+
     private class Fixture(
         val repository: AuthRepositoryImpl,
         val store: SecureStore,
@@ -95,6 +102,7 @@ class AuthRepositoryImplTest {
             secureStore = store,
             sessionManager = sessionManager,
             deviceInfoProvider = { DeviceInfo(model = "Samsung SM-A145M", osName = "android", osVersion = "14", appVersion = "1.0.0") },
+            pushTokenProvider = { pushToken },
         )
         return Fixture(repository, store, sessionManager, listener)
     }
@@ -124,7 +132,7 @@ class AuthRepositoryImplTest {
         assertEquals("14", body["so_version"]!!.jsonPrimitive.content)
         assertEquals("1.0.0", body["version_app"]!!.jsonPrimitive.content)
         assertTrue("empresa_id solo tras EMPRESA_REQUERIDA", "empresa_id" !in body)
-        assertTrue("push_token: no hay FCM en v1", "push_token" !in body)
+        assertEquals("el token de FCM para el aviso de viaje no confirmado", FCM_TOKEN, body["push_token"]!!.jsonPrimitive.content)
 
         assertTrue(result is AppResult.Success)
         val stored = f.store.currentSession()!!
@@ -193,6 +201,41 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `yo updates the company flags and they go back to the default when the server stops sending them`() = test {
+        val f = fixture(scope)
+        val flags = FeatureFlagsImpl(f.store)
+        val withCompany = ApiFixtures.YO_OK.trim().removeSuffix("}") +
+            """, "empresa_info": { "activa": true, "pasajeroQr": false, "directions": true } }"""
+        server.enqueue(json(200, ApiFixtures.LOGIN_OK))
+        server.enqueue(json(200, withCompany))
+        server.enqueue(json(500, "{}"))
+        server.enqueue(json(200, ApiFixtures.YO_OK))
+        f.repository.login("MTY-OP01", "1234")
+        assertTrue(flags.observe(FeatureFlag.PASSENGER_QR).first())
+
+        f.repository.fetchProfile()
+        assertEquals(CompanyInfo(active = true, passengerQr = false, directions = true), f.store.company.first())
+        assertFalse(flags.observe(FeatureFlag.PASSENGER_QR).first())
+
+        f.repository.fetchProfile()
+        assertFalse("una falla conserva el último valor", flags.observe(FeatureFlag.PASSENGER_QR).first())
+
+        f.repository.fetchProfile()
+        assertNull(f.store.company.first())
+        assertTrue(flags.observe(FeatureFlag.PASSENGER_QR).first())
+    }
+
+    @Test
+    fun `a late company answer is not saved into another operator's session`() = test {
+        val f = fixture(scope)
+        f.store.saveSession(testSession())
+
+        f.store.saveCompany(operatorId = 99, company = CompanyInfo(passengerQr = false))
+
+        assertNull(f.store.company.first())
+    }
+
+    @Test
     fun `401 SESION_CERRADA anywhere closes the session and goes back to login`() = test {
         val f = fixture(scope)
         server.enqueue(json(200, ApiFixtures.LOGIN_OK))
@@ -248,5 +291,21 @@ class AuthRepositoryImplTest {
         val result = f.repository.login("MTY-OP01", "1234") as AppResult.Failure
 
         assertEquals(DataError.NoConnection, result.error)
+    }
+
+    @Test
+    fun `without a push token the login still goes and omits the field`() = test {
+        pushToken = null
+        val f = fixture(scope)
+        server.enqueue(json(200, ApiFixtures.LOGIN_OK))
+
+        val result = f.repository.login("MTY-OP01", "1234")
+
+        assertTrue("push_token" !in server.takeRequest().jsonBody())
+        assertTrue(result is AppResult.Success)
+    }
+
+    private companion object {
+        const val FCM_TOKEN = "fcm-token-de-prueba"
     }
 }

@@ -20,10 +20,13 @@ import jsapps.qr.lector.feature.trips.presentation.detail.ServiceDetailVM
 import jsapps.qr.lector.feature.trips.domain.SubmitTripActionUseCase
 import jsapps.qr.lector.core.device.DeviceStatusReader
 import jsapps.qr.lector.feature.location.data.TrackingStatusStore
+import jsapps.qr.lector.core.featureflags.domain.FeatureFlag
+import jsapps.qr.lector.testing.FakeFeatureFlags
 import jsapps.qr.lector.testing.FakeLocationRepository
 import jsapps.qr.lector.testing.FakeTripRepository
 import jsapps.qr.lector.testing.FakeTripSync
 import jsapps.qr.lector.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -65,6 +68,7 @@ class ServiceDetailVMTest {
     private val sync = FakeTripSync()
     private val locationRepository = FakeLocationRepository()
     private val trackingStatus = TrackingStatusStore()
+    private val featureFlags = FakeFeatureFlags()
 
     private fun viewModel(tripId: Long) = ServiceDetailVM(
         tripId = tripId,
@@ -76,6 +80,7 @@ class ServiceDetailVMTest {
         deviceStatusReader = DeviceStatusReader(ApplicationProvider.getApplicationContext()),
         locationRepository = locationRepository,
         trackingStatusStore = trackingStatus,
+        featureFlags = featureFlags,
         clock = clock,
     )
 
@@ -102,6 +107,22 @@ class ServiceDetailVMTest {
     }
 
     @Test
+    fun `opening refreshes silently and only a user refresh shows the pull indicator`() = runTest {
+        cache(252L to TripStatus.SCHEDULED)
+        repository.refreshGate = CompletableDeferred()
+
+        val vm = viewModel(252)
+        assertTrue(vm.uiState.value.isRefreshing)
+        assertFalse(vm.uiState.value.showPullIndicator)
+
+        vm.refresh()
+        assertTrue(vm.uiState.value.showPullIndicator)
+
+        repository.refreshGate?.complete(Unit)
+        assertFalse(vm.uiState.value.showPullIndicator)
+    }
+
+    @Test
     fun `a failed refresh keeps the trip and exposes the error for the banner`() = runTest {
         cache(252L to TripStatus.IN_PROGRESS)
         repository.nextRefreshResult = AppResult.Failure(DataError.Timeout)
@@ -110,6 +131,26 @@ class ServiceDetailVMTest {
 
         assertNotNull(vm.uiState.value.trip)
         assertEquals(DataError.Timeout, vm.uiState.value.refreshError)
+        assertTrue(vm.uiState.value.showPassengers)
+    }
+
+    @Test
+    fun `boarding is offered only once the trip is in progress`() = runTest {
+        cache(1L to TripStatus.CONFIRMED, 2L to TripStatus.TO_START, 3L to TripStatus.IN_PROGRESS, 4L to TripStatus.FINISHED)
+
+        assertEquals(listOf(false, false, true, false), (1L..4L).map { viewModel(it).uiState.value.showPassengers })
+    }
+
+    @Test
+    fun `the remote flag hides and shows the passengers section while the trip is open`() = runTest {
+        cache(252L to TripStatus.IN_PROGRESS)
+        val vm = viewModel(252)
+        assertTrue(vm.uiState.value.showPassengers)
+
+        featureFlags.set(FeatureFlag.PASSENGER_QR, false)
+        assertFalse(vm.uiState.value.showPassengers)
+
+        featureFlags.set(FeatureFlag.PASSENGER_QR, true)
         assertTrue(vm.uiState.value.showPassengers)
     }
 
@@ -152,6 +193,45 @@ class ServiceDetailVMTest {
 
         advanceUntilIdle()
         assertFalse(vm.uiState.value.isSubmitting)
+    }
+
+    @Test
+    fun `each trip action tells what comes next until the operator closes it`() = runTest {
+        val stops = listOf(TripDomainTest.stop(1, registered = false), TripDomainTest.stop(2, registered = false))
+        cacheTrip(TripDomainTest.trip(id = 7, date = today, status = TripStatus.SCHEDULED, stops = stops))
+        val vm = viewModel(7)
+
+        vm.onMainAction()
+        assertEquals(UiText.Resource(R.string.next_step_confirmed), vm.uiState.value.nextStep)
+        vm.onNextStepShown()
+        assertNull(vm.uiState.value.nextStep)
+        advanceUntilIdle()
+
+        cacheTrip(TripDomainTest.trip(id = 7, date = today, status = TripStatus.CONFIRMED, stops = stops))
+        vm.onMainAction()
+        assertEquals(UiText.Resource(R.string.next_step_route_started, listOf(1)), vm.uiState.value.nextStep)
+        advanceUntilIdle()
+
+        cacheTrip(TripDomainTest.trip(id = 7, date = today, status = TripStatus.IN_PROGRESS, stops = stops))
+        vm.onMainAction()
+        assertEquals(UiText.Resource(R.string.next_step_arrived, listOf(1, 2)), vm.uiState.value.nextStep)
+        advanceUntilIdle()
+
+        val lastPending = listOf(TripDomainTest.stop(1, registered = true), TripDomainTest.stop(2, registered = false))
+        cacheTrip(TripDomainTest.trip(id = 7, date = today, status = TripStatus.IN_PROGRESS, stops = lastPending))
+        vm.onMainAction()
+        assertEquals(UiText.Resource(R.string.next_step_last_stop, listOf(2)), vm.uiState.value.nextStep)
+    }
+
+    @Test
+    fun `a failed action does not announce a next step`() = runTest {
+        cacheTrip(TripDomainTest.trip(id = 252, date = today, status = TripStatus.SCHEDULED))
+        repository.nextSubmitResult = AppResult.Failure(DataError.Storage)
+        val vm = viewModel(252)
+
+        vm.onMainAction()
+
+        assertNull(vm.uiState.value.nextStep)
     }
 
     @Test

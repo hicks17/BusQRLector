@@ -42,10 +42,9 @@ object TripFormat {
 
     fun km(value: Double): String = String.format(locale, "%.1f", value)
 
+    /** Un solo nombre para la unidad: el número económico y, si no viene, las placas. */
     fun unit(unitName: String?, plates: String?): String? =
-        listOfNotNull(unitName?.takeIf { it.isNotBlank() }, plates?.takeIf { it.isNotBlank() })
-            .joinToString(" · ")
-            .ifBlank { null }
+        unitName?.takeIf { it.isNotBlank() } ?: plates?.takeIf { it.isNotBlank() }
 
     /** El DatePicker de Material 3 trabaja con medianoche UTC. */
     fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

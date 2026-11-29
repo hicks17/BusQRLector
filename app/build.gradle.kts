@@ -185,6 +185,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.guava:guava:33.3.1-android")
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

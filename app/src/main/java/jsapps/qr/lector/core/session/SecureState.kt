@@ -24,6 +24,15 @@ data class StoredSession(
     val deviceRecordId: Long,
     val expiresIn: String? = null,
     val config: StoredTrackingConfig,
+    /** Va con la sesión para que no la herede el operador de otra empresa. */
+    val company: StoredCompanyInfo? = null,
+)
+
+@Serializable
+data class StoredCompanyInfo(
+    val active: Boolean? = null,
+    val passengerQr: Boolean? = null,
+    val directions: Boolean? = null,
 )
 
 @Serializable
@@ -35,6 +44,10 @@ data class StoredTrackingConfig(
     val sendIntervalSeconds: Int,
     val heartbeatIntervalSeconds: Int,
 )
+
+fun StoredCompanyInfo.toDomain() = CompanyInfo(active = active, passengerQr = passengerQr, directions = directions)
+
+fun CompanyInfo.toStored() = StoredCompanyInfo(active = active, passengerQr = passengerQr, directions = directions)
 
 fun StoredSession.toSession() = Session(
     token = token,

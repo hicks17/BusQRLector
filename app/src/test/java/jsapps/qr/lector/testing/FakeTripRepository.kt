@@ -6,6 +6,7 @@ import jsapps.qr.lector.feature.trips.domain.Trip
 import jsapps.qr.lector.feature.trips.domain.TripCommand
 import jsapps.qr.lector.feature.trips.domain.TripDay
 import jsapps.qr.lector.feature.trips.domain.TripRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,9 @@ class FakeTripRepository : TripRepository {
     var nextRefreshResult: AppResult<Unit> = AppResult.Success(Unit)
     var nextSubmitResult: AppResult<Unit> = AppResult.Success(Unit)
 
+    /** Si no es null, las descargas esperan a que se complete: sirve para revisar el estado "descargando". */
+    var refreshGate: CompletableDeferred<Unit>? = null
+
     fun put(day: TripDay) {
         days.value = days.value + (day.date to day)
     }
@@ -40,11 +44,13 @@ class FakeTripRepository : TripRepository {
 
     override suspend fun refreshDay(date: LocalDate): AppResult<Unit> {
         refreshedDays += date
+        refreshGate?.await()
         return nextRefreshResult
     }
 
     override suspend fun refreshTrip(tripId: Long): AppResult<Unit> {
         refreshedTrips += tripId
+        refreshGate?.await()
         return nextRefreshResult
     }
 

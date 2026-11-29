@@ -136,7 +136,8 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
   son de solo lectura.
 - Card de resumen en viajes `terminado`: pasajeros, paradas registradas / total y km (`km_recorrido` → estimado por GPS
   [fase 4] → `kilometros` planeados, con su leyenda).
-- La sección heredada de pasajeros a bordo se muestra con el viaje en `en_traslado` / `en_curso`.
+- La sección heredada de pasajeros a bordo (escanear QR, registro sin QR, descenso) se muestra solo con el viaje en
+  `en_curso`: en `en_traslado` todavía no sube nadie.
 - Mapa: MapLibre con `MAP_STYLE_URL`, trazo como línea y paradas numeradas (gris pendiente, verde registrada) con capas
   GeoJSON. Los números usan la fuente "Noto Sans Bold" de OpenFreeMap; con otro estilo que no la tenga solo se ven los
   círculos. La posición actual del celular se agrega en la fase 4 (necesita el permiso de ubicación).
@@ -431,7 +432,69 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - `docs/CHECKLIST-CAMPO.md`: §13–§14 por teléfono, con columnas para anotar resultado, canal y segundos de "Probar
   conexión", y consumo de un turno.
 
+## Notificación "Viaje no confirmado" (push de FCM)
+
+**Contrato con el servidor.** Lo implementa el back; la app lo espera exactamente así:
+
+```json
+{
+  "token": "<push_token del dispositivo>",
+  "notification": {
+    "title": "Viaje no confirmado",
+    "body": "El viaje de la ruta <ruta> de las <HH:MM> no ha sido confirmado, da clic para confirmar"
+  },
+  "data": { "viaje_id": "252" },
+  "android": { "priority": "high", "notification": { "channel_id": "trip_unconfirmed" } }
+}
+```
+
+- Cuándo se manda (10 min después de la hora de confirmación sin confirmar) y los textos los decide el servidor.
+- `viaje_id` va como texto: FCM solo acepta strings en `data`.
+- Solo a dispositivos con sesión activa (`operador_dispositivos.sesion_id` no nulo): el servidor conserva el `push_token`
+  después del logout.
+- Recomendado: `android.notification.tag = "viaje-<id>"`, para que un reenvío reemplace al anterior en la bandeja (con la
+  app abierta la app ya lo hace).
+
+**En la app**
+- Canal `trip_unconfirmed`, "Viajes sin confirmar", con **importancia 5** (`IMPORTANCE_MAX`; Android lo trata como alta:
+  aviso emergente, sonido y vibración). Se crea al arrancar la app y en el manifest es el canal, ícono y color por defecto
+  de FCM.
+- App en segundo plano o cerrada: lo muestra Android con los textos del servidor. Al tocarlo abre `MainActivity` con
+  `viaje_id` en los extras y la app abre el detalle del viaje (sin sesión, después del login).
+- App abierta: FCM no lo muestra; lo arma la app con los mismos textos (tiene los suyos de respaldo). No lo muestra sin
+  sesión ni si el viaje ya está confirmado en el estado efectivo (confirmado sin red, con la acción en la cola). Un aviso
+  por viaje: si llega otro del mismo viaje, lo reemplaza.
+- **Intent explícito en lugar de deep link**: ninguna otra app puede abrir esa pantalla y no hay un filtro de URL
+  exportado. Es el mismo camino que ya usa la notificación del servicio de ubicación (`TripLaunch`).
+- `push_token`: se pide a FCM al hacer login (máximo 3 s; sin token se entra igual) y va en `POST /app/login`. **Solo en el
+  login** (decisión): la API no tiene otra forma de actualizarlo; si Firebase rota el token, los avisos vuelven con el
+  siguiente login. Al cerrar la sesión (logout o 401) se invalida con `deleteToken`, para que otro operador en el mismo
+  celular no reciba avisos ajenos.
+- Proyecto Firebase: `usersqrcontrol` (el `google-services.json` de la app). El `FIREBASE_CREDENCIALES` del back debe ser
+  de ese proyecto.
+- Efecto colateral: con el token registrado, el back también manda por FCM el ping de "Probar conexión" (`data.tipo =
+  ping`). La app lo ignora; lo siguen contestando el latido y el socket.
+- Necesita el permiso de notificaciones, que ya pide el asistente.
+
+## Feature flags por empresa
+
+- Los manda el back, no Firebase. La app ya los lee de `GET /app/yo`, en un bloque opcional **propuesto** (el back aún no lo
+  manda; `empresa` ya está ocupado por el nombre):
+
+```json
+"empresa_info": { "activa": true, "pasajeroQr": true, "directions": false }
+```
+
+- Por ahora solo se aplica `pasajeroQr`: en `false` desaparece toda la sección de pasajeros a bordo (contador, QR, sin QR y
+  descenso) y se cierra el escáner. `activa` y `directions` se guardan pero no cambian nada.
+- Campo o bloque ausente = valor por defecto de la app (`pasajeroQr` encendido, como hasta hoy).
+- Se actualiza al iniciar sesión, cada vez que la app pasa a primer plano y al abrir o recargar Perfil. Se guarda con la
+  sesión (cifrada): sin red vale lo último recibido y al cerrar sesión se borra.
+- Para otra bandera: un valor en `FeatureFlag` y su caso en `FeatureFlagResolver`.
+
 ## Pendientes
+
+- Back: mandar `empresa_info` en `GET /app/yo` (o avisar si será otro nombre o endpoint; se cambia en `OperatorProfileDto`).
 
 - Migración a AGP 9.1 / compileSdk 37 para Compose 1.12 (requiere actualizar Android Studio).
 - Teléfono de "Llamar a monitoreo" (sin número por ahora).
@@ -442,4 +505,6 @@ Registro de decisiones y supuestos. Fuentes de verdad, en este orden: `APP-OPERA
 - Probar el APK de release (R8) en un teléfono antes de subirlo.
 - Llenar `docs/CHECKLIST-CAMPO.md` en los teléfonos de la flota.
 - Confirmar si "Probar conexión" fuera de turno debe incluir ubicación (hoy no; ver fase 5).
+- Back: enviar el push "Viaje no confirmado" con el contrato de arriba y probarlo en un teléfono real (app abierta, en
+  segundo plano y cerrada desde recientes).
 - Medir en campo "Probar conexión" por canal (latido ≤ 60 s, socket 1–2 s) y el consumo de datos del socket.

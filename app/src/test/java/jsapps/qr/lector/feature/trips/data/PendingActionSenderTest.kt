@@ -23,7 +23,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockWebServer
@@ -40,6 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -220,6 +223,28 @@ class PendingActionSenderTest {
 
         assertTrue(dispatcher.callsTo("POST", "/app/viajes/252/confirmar").isEmpty())
         assertEquals(PendingTripAction.EXPIRED_CODE, pendingRows().single().lastErrorCode)
+    }
+
+    @Test
+    fun `a finish being synced never makes the trip look active again`() = test {
+        // Invariante del servicio de ubicación. En el teléfono, con viaje y cola en Flows distintos, por unos ms se veía la
+        // cola vacía con el viaje aún en traslado y la app se cerraba (ForegroundServiceDidNotStartInTimeException). Esa
+        // carrera depende del orden de las consultas de Room y aquí no se reproduce siempre: la prueba fija el invariante.
+        repository.submit(7, TripCommand.Finish(passengers = 5, km = null), tapped)
+        dispatcher.on("POST", "/app/viajes/7/finalizar", jsonResponse(200, """{ "id": 7, "estatus": "terminado", "ya_registrado": false }"""))
+        dispatcher.on(
+            "GET", "/app/viajes",
+            jsonResponse(200, TripFixtures.list(TripFixtures.trip(id = 7, date = today.toString(), status = "terminado"))),
+        )
+        val emissions = CopyOnWriteArrayList<Set<Long>>()
+        val collector = scope.launch { repository.observeActiveTrips().collect { trips -> emissions += trips.map { it.id }.toSet() } }
+        while (emissions.isEmpty()) delay(10)
+
+        assertEquals(SyncOutcome.Done, sender.drain())
+        delay(300)
+        collector.cancel()
+
+        assertTrue("emisiones: $emissions", emissions.none { 7L in it })
     }
 
     @Test
