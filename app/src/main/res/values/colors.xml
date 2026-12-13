@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Acento de las notificaciones: el primary del tema claro. -->
+    <color name="notification_accent">#FF6650A4</color>
 </resources>

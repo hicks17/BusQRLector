@@ -1,21 +1,20 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Reglas propias de la app. Retrofit, OkHttp, kotlinx.serialization, Room, Hilt, WorkManager, MapLibre, ML Kit y Play
+# Services traen las suyas en sus artefactos (consumer rules); aquí solo va lo que esas no cubren.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Trazas de errores legibles con mapping.txt (Play Console las desofusca al subir el mapping).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Funciones heredadas (versión, OTP, pasajeros) que usan Gson: lee los campos por nombre y por reflexión, así que los
+# DTO no se pueden renombrar ni podar. ApiResponse<T> además necesita sus genéricos.
+-keepattributes Signature
+-keep class jsapps.qr.lector.data.model.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Socket.IO / Engine.IO (canal opcional de comandos): sin reflexión, pero referencian clases que no usamos.
+-dontwarn io.socket.**
+
+# Logs de depuración fuera del release. Los Log.w/e se quedan (no llevan token ni coordenadas).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}

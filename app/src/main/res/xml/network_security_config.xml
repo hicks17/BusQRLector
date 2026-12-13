@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- prod: solo HTTPS (APP-OPERADOR-NATIVA.md §10). El flavor dev sobrescribe este archivo. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
