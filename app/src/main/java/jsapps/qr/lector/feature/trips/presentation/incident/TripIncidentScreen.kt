@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -74,8 +76,8 @@ fun TripIncidentContent(
                     }
                 },
                 actions = {
-                    TextButton(onClick = actions::onSubmit, enabled = state.canSubmit) {
-                        Text(stringResource(if (state.isSubmitting) R.string.action_sending else R.string.action_send))
+                    IconButton(onClick = actions::onSubmit, enabled = state.canSubmit) {
+                        Icon(imageVector = Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(32.dp))
                     }
                 },
             )

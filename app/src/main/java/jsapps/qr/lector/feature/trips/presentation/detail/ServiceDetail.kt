@@ -79,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -797,8 +798,8 @@ private fun PassengersSection(
     onRemovePassenger: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PassengersBoardedCard(count = count)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(
                 onClick = openScanner,
                 colors = ButtonDefaults.filledTonalButtonColors(
@@ -815,6 +816,7 @@ private fun PassengersSection(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.passengers_manual))
             }
+            PassengersBoardedCard(count = count)
         }
         if (count >= 1) {
             OutlinedButton(
@@ -826,6 +828,7 @@ private fun PassengersSection(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.passengers_descend))
             }
+
         }
     }
 }
@@ -833,22 +836,23 @@ private fun PassengersSection(
 @Composable
 private fun PassengersBoardedCard(count: Int) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
-            .fillMaxWidth()
+            .padding(end = 8.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(vertical = 12.dp, horizontal = 16.dp),
+            .background(Color.Transparent)
+            ,
     ) {
         Icon(imageVector = Icons.Default.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        Text(
+       /* Text(
             text = stringResource(R.string.passengers_on_board),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier
                 .padding(start = 8.dp)
                 .weight(1f),
-        )
+        )*/
+
         Text(
             text = count.toString(),
             style = MaterialTheme.typography.headlineSmall,

@@ -70,7 +70,7 @@
     <string name="stop_registered">Registrada</string>
     <string name="stop_pending">Pendiente</string>
     <string name="summary_title">Resumen del viaje</string>
-    <string name="summary_passengers">Pasajeros reportados</string>
+    <string name="summary_passengers">Pasajeros</string>
     <string name="summary_stops">Paradas registradas</string>
     <string name="summary_stops_value">%1$d de %2$d</string>
     <string name="summary_km">Kilómetros</string>
@@ -208,9 +208,9 @@ La ubicación solo se comparte mientras tienes un viaje iniciado, desde «Inicia
 
     <!-- Pasajeros a bordo (función heredada, sin endpoint todavía) -->
     <string name="passengers_on_board">Pasajeros abordo</string>
-    <string name="passengers_scan_qr">Escanear QR</string>
-    <string name="passengers_manual">Registro sin QR</string>
-    <string name="passengers_descend">Registrar descenso</string>
+    <string name="passengers_scan_qr">Escanear</string>
+    <string name="passengers_manual">Sin QR</string>
+    <string name="passengers_descend">Descenso</string>
     <string name="passengers_registering">Registrando pasajero sin QR</string>
     <string name="passengers_registered">Pasajero registrado correctamente</string>
     <string name="passengers_descending">Registrando descenso</string>
